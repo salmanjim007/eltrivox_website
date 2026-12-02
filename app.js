@@ -19,14 +19,14 @@ const STORE_CONFIG = {
   brandName: "ELTRIVOX",
   tagline: "ELEVATE YOUR EVERYDAY.",
   currency: "৳",
-  whatsappNumber: "8801307013788",
+  whatsappNumber: "8801618620876",
   messengerUsername: "rizumohammadrussell.env",
   heroHeadline: "Elevate Your Everyday.",
-  dhakaDeliveryCharge: 60,
-  outsideDhakaDeliveryCharge: 100,
+  dhakaDeliveryCharge: 70,
+  outsideDhakaDeliveryCharge: 130,
   paymentNumbers: {
-    bkash: "01307013788",
-    nagad: "01824218467",
+    bkash: "01308997331",
+    nagad: "01308997331",
     rocket: "01824218467"
   }
 };
