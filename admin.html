@@ -724,6 +724,7 @@
     let selectedNotifDate = "";
     let uploadedProductDataUrl = "";
     let outfitCardUploads = ["", "", "", ""];
+    let deepLinkOpened = false;
 
     function formatDateKey(dateObj) {
       if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
@@ -798,6 +799,25 @@
       }
     });
 
+    function checkOrderLinkFromEmail() {
+      if (deepLinkOpened || !allOrders.length) return;
+      const params = new URLSearchParams(window.location.search);
+      const orderId = (params.get("orderId") || "").trim();
+      const code = (params.get("code") || "").trim().toUpperCase();
+      if (!orderId && !code) return;
+
+      const match = allOrders.find(
+        o => o.id === orderId || String(o.orderCode || "").toUpperCase() === code
+      );
+      if (match) {
+        deepLinkOpened = true;
+        activeOrderView = "today-all";
+        document.getElementById("orders-cart-section").classList.remove("hidden");
+        renderSelectedOrderCarts();
+        window.openOrderDetailModal(match.id);
+      }
+    }
+
     function initAdminStreams() {
       const todayGoalSaved = Number(localStorage.getItem("eltrivox_today_target") || "10");
       const monthGoalSaved = Number(localStorage.getItem("eltrivox_month_target") || "200");
@@ -821,6 +841,7 @@
         });
         updateStatsAndTargets();
         if (activeOrderView) renderSelectedOrderCarts();
+        checkOrderLinkFromEmail();
       });
 
       onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
