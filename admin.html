@@ -463,6 +463,25 @@
 
       <section class="panel-box anim-card">
         <div class="flex-bar">
+          <h3 class="panel-title">Order &amp; Inquiry Email Alerts</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="email-notif-panel">Enable</button>
+        </div>
+
+        <div id="email-notif-panel" class="section-body-panel hidden">
+          <form id="email-notif-form" class="checkout-form">
+            <input type="email" id="notif-target-email" placeholder="salmanjim044@gmail.com" required />
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem;">
+              <input type="checkbox" id="notif-email-enabled" checked />
+              <span>Send order &amp; inquiry alerts to this email</span>
+            </label>
+            <button type="submit" class="btn-gold lux-btn">Save Email Alert Settings</button>
+            <p id="email-notif-msg" class="status-text"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
           <h3 class="panel-title">Men &amp; Women Outfit Edit (Text &amp; Photos)</h3>
           <button type="button" class="btn-enable lux-btn" data-enable-target="outfit-edit-panel">Enable</button>
         </div>
@@ -857,7 +876,32 @@
           document.getElementById("about-body-field").value = snap.data().body || "";
         }
       }).catch(() => {});
+
+      getDoc(doc(db, "settings", "email_notifications")).then((snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        document.getElementById("notif-target-email").value = (d.email || "salmanjim044@gmail.com").trim();
+        document.getElementById("notif-email-enabled").checked = d.enabled !== false;
+      }).catch(() => {
+        document.getElementById("notif-target-email").value = "salmanjim044@gmail.com";
+        document.getElementById("notif-email-enabled").checked = true;
+      });
     }
+
+    document.getElementById("email-notif-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const emailVal = document.getElementById("notif-target-email").value.trim() || "salmanjim044@gmail.com";
+      const enabledVal = document.getElementById("notif-email-enabled").checked;
+      const msg = document.getElementById("email-notif-msg");
+      try {
+        await setDoc(doc(db, "settings", "email_notifications"), {
+          email: emailVal,
+          enabled: enabledVal
+        }, { merge: true });
+        msg.textContent = "Email alert settings saved!";
+      } catch (err) {
+        msg.textContent = "Failed to save email settings.";
+      }
+    });
 
     function updateStatsAndTargets() {
       const todayKey = getTodayKey();
