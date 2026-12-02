@@ -289,6 +289,10 @@ let sortMode = "featured";
 let bag = JSON.parse(localStorage.getItem("eltrivox_bag") || "[]");
 let unreadNotifCount = Number(localStorage.getItem("eltrivox_unread_notifs") || "2");
 let currentSlide = 0;
+let emailNotifConfig = {
+  email: "salmanjim044@gmail.com",
+  enabled: true
+};
 
 function formatCategoryLabel(slug = "") {
   return String(slug)
