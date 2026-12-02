@@ -3,88 +3,617 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ELTRIVOX — Admin Console</title>
+  <title>ELTRIVOX — Admin Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .admin-wrap { padding: 36px 0 72px; }
-    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-top: 20px; }
-    .admin-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
-    .admin-card h3 { font-size: 1.35rem; }
-    .admin-card input, .admin-card select, .admin-card textarea {
-      width: 100%; padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-dark);
-      font-size: 0.82rem;
+    :root {
+      --surface-bg: #111114;
+      --surface-card: #18181D;
+      --surface-soft: #212128;
+      --ink-primary: #F4F2ED;
+      --ink-secondary: #A6A3AE;
+      --line-subtle: #2C2C36;
+      --brand-gold: #D6B26E;
+      --brand-gold-soft: #2A2418;
+      --danger-red: #E05252;
+      --danger-soft: #2B1618;
     }
-    .admin-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-    .admin-row {
-      background: var(--bg-elevated); padding: 10px 12px; border-radius: 8px;
-      font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background: var(--surface-bg);
+      color: var(--ink-primary);
+      margin: 0;
     }
-    .admin-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes barShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .anim-card { animation: cardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .lux-btn {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.24s ease,
+                  border-color 0.24s ease;
+    }
+    .lux-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.32) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .lux-btn:hover::after { left: 145%; }
+    .lux-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.015);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+    }
+    .lux-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.975);
+    }
+
+    .admin-shell {
+      width: 100%;
+      max-width: 960px;
+      margin: 18px auto;
+      padding-left: clamp(16px, 4.5vw, 24px);
+      padding-right: clamp(16px, 4.5vw, 24px);
+      padding-bottom: 56px;
+    }
+
+    .panel-box {
+      background: var(--surface-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: 14px;
+      padding: clamp(16px, 4vw, 22px);
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel-title { font-size: 1.35rem; color: var(--ink-primary); margin: 0; }
+    .flex-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-enable {
+      background: var(--surface-soft); color: var(--ink-primary);
+      border: 1px solid #3A3A46; border-radius: 8px;
+      padding: 7px 14px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-enable.is-enabled {
+      background: var(--brand-gold); color: #0B0B0D;
+      border-color: var(--brand-gold); box-shadow: 0 4px 12px rgba(214, 178, 110, 0.25);
+    }
+
+    .btn-excel {
+      background: #D6B26E; color: #0B0B0D; border: none;
+      border-radius: 8px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    .targets-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px; margin-top: 12px;
+    }
+    .target-card {
+      background: var(--surface-soft); border: 1px solid var(--line-subtle);
+      border-radius: 12px; padding: 14px;
+    }
+    .target-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .target-pct { font-size: 1.25rem; font-weight: 700; color: var(--brand-gold); }
+    .progress-track {
+      width: 100%; height: 12px; background: #2B2B35;
+      border-radius: 999px; overflow: hidden; margin: 8px 0 10px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #9E7B3B, #D6B26E, #F5E2B8, #D6B26E);
+      background-size: 220% 100%;
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: barShimmer 3s linear infinite;
+    }
+    .target-goal-row { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--ink-secondary); }
+    .target-goal-input {
+      width: 82px; padding: 5px 8px; border-radius: 7px;
+      border: 1px solid #3C3C48; background: var(--surface-card); color: var(--ink-primary); font-weight: 600; font-size: 0.8rem;
+    }
+
+    .stats-row {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; margin-top: 14px;
+    }
+    @media (min-width: 640px) {
+      .stats-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    .stat-tile {
+      background: var(--surface-soft); border: 1px solid var(--line-subtle);
+      border-radius: 10px; padding: 12px; text-align: left; cursor: pointer;
+    }
+    .stat-tile.active { background: var(--brand-gold-soft); border-color: var(--brand-gold); }
+    .stat-val { font-size: 1.35rem; font-weight: 700; color: var(--ink-primary); }
+    .stat-lbl { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--ink-secondary); margin-top: 2px; }
+
+    .orders-stack { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+    .order-cart-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--line-subtle);
+      border-left: 4px solid var(--brand-gold);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+      animation: cardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .order-cart-header {
+      background: #25252E;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-subtle);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .order-id-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .copy-order-btn {
+      background: var(--surface-card); color: var(--ink-primary); border: 1px solid #3F3F4C;
+      border-radius: 999px; padding: 3px 9px; font-size: 0.68rem; font-weight: 700; cursor: pointer;
+    }
+    .copy-order-btn.copied { background: #1E7E48; color: #ffffff; border-color: #1E7E48; }
+
+    .order-cart-body { padding: 14px; }
+    .order-info-pills {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px; margin-bottom: 12px;
+    }
+    .info-pill {
+      background: var(--surface-card); border: 1px solid var(--line-subtle);
+      border-radius: 9px; padding: 7px 10px; font-size: 0.78rem;
+    }
+    .cart-line-items { display: flex; flex-direction: column; gap: 8px; }
+    .cart-line-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-subtle); background: var(--surface-card);
+    }
+    .cart-line-left { display: flex; align-items: center; gap: 10px; }
+    .cart-line-img {
+      width: 48px; height: 48px; border-radius: 8px;
+      object-fit: cover; border: 1px solid var(--line-subtle);
+    }
+    .order-cart-footer {
+      background: #25252E; border-top: 1px solid var(--line-subtle);
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .tag-dark {
+      background: var(--brand-gold); color: #0B0B0D;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+    }
+    .tag-gold {
+      background: var(--brand-gold-soft); color: var(--brand-gold); border: 1px solid rgba(214, 178, 110, 0.45);
+      padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+    }
+    .time-sm {
+      font-size: 0.69rem; color: var(--ink-secondary); background: var(--surface-soft);
+      padding: 3px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap;
+    }
+
+    .filter-strip {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--surface-soft); border: 1px solid var(--line-subtle);
+      border-radius: 10px; padding: 10px; margin-top: 10px;
+    }
+    .date-field {
+      padding: 7px 10px; border-radius: 8px; border: 1px solid #3C3C48;
+      background: var(--surface-card); color: var(--ink-primary); font-family: inherit; font-size: 0.82rem;
+    }
+    .notif-list-box { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .notif-card-item {
+      border: 1px solid var(--line-subtle); background: var(--surface-soft);
+      border-radius: 10px; padding: 11px 13px; cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+      animation: cardEnter 0.24s ease both;
+    }
+    .notif-card-item:hover { border-color: var(--brand-gold); transform: translateY(-1px); }
+    .notif-card-item.is-accepted { border-left: 4px solid var(--brand-gold); background: var(--brand-gold-soft); }
+    .notif-drawer-btns {
+      display: none; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #3C3C48; flex-wrap: wrap;
+    }
+    .notif-card-item.open .notif-drawer-btns { display: flex; }
+
+    .section-body-panel {
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-subtle);
+      animation: cardEnter 0.24s ease both;
+    }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+    .three-col-inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+    }
+
+    .upload-box { border: 1px dashed #424250; background: var(--surface-soft); border-radius: 10px; padding: 10px; }
+    .upload-box label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; }
+    .preview-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .preview-strip img { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line-subtle); }
+
+    .outfit-editor-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--line-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .outfit-editor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .outfit-thumb-preview {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--line-subtle);
+      flex-shrink: 0;
+    }
+
+    .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cat-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-soft); border: 1px solid var(--line-subtle);
+      border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 600;
+    }
+    .cat-tag button { background: none; border: none; color: var(--danger-red); font-weight: 700; cursor: pointer; padding: 0 2px; }
+
+    .act-accept {
+      background: var(--brand-gold); color: #0B0B0D; border: none;
+      padding: 6px 12px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .act-detail {
+      background: #272732; color: #EBD3A3; border: 1px solid #444454;
+      padding: 6px 11px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .act-edit {
+      background: var(--brand-gold-soft); color: var(--brand-gold); border: 1px solid rgba(214, 178, 110, 0.45);
+      padding: 6px 11px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .act-delete {
+      background: var(--danger-soft); color: var(--danger-red); border: 1px solid #5B2429;
+      padding: 6px 11px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .status-select {
+      padding: 6px 9px; border-radius: 7px; border: 1px solid #3C3C48;
+      background: var(--surface-card); color: var(--ink-primary); font-family: inherit; font-size: 0.78rem;
+    }
+    .prod-item-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line-subtle);
+    }
+    .prod-item-thumb {
+      width: 50px; height: 50px; border-radius: 8px;
+      object-fit: cover; border: 1px solid var(--line-subtle);
+    }
+
+    .detail-modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(5, 5, 7, 0.82); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .detail-modal-card {
+      background: var(--surface-card); color: var(--ink-primary);
+      border: 1px solid rgba(214, 178, 110, 0.35);
+      border-radius: 14px; width: 100%; max-width: 720px;
+      max-height: 90vh; overflow-y: auto; padding: clamp(16px, 4vw, 22px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      animation: cardEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .detail-prod-card {
+      display: grid; grid-template-columns: 96px 1fr; gap: 14px;
+      background: var(--surface-soft); border: 1px solid var(--line-subtle);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px; align-items: center;
+    }
+    @media (max-width: 520px) {
+      .detail-prod-card { grid-template-columns: 1fr; }
+    }
+    .detail-prod-img {
+      width: 96px; height: 96px; object-fit: cover;
+      border-radius: 10px; border: 1px solid var(--line-subtle); cursor: zoom-in;
+      transition: transform 0.25s ease;
+    }
+    .detail-prod-img.zoomed {
+      transform: scale(1.35); z-index: 5; position: relative; cursor: zoom-out;
+    }
   </style>
 </head>
-<body class="dark-mode">
+<body>
   <header class="navbar">
     <div class="nav-left">
       <div class="brand-lockup">
-        <a href="index.html" class="brand-logo">ELTRIVOX</a>
-        <span class="brand-tagline">STORE ADMIN</span>
+        <a href="index.html" class="brand-logo">ELTRIVOX Admin</a>
+        <span class="brand-tagline">ELEVATE YOUR EVERYDAY.</span>
       </div>
     </div>
     <div class="nav-actions">
-      <a href="index.html" class="btn-outline lux-btn btn-sm">View Store</a>
+      <a href="index.html" class="btn-outline lux-btn" style="padding:7px 12px; font-size:0.78rem;">View Store</a>
+      <button id="logout-btn" class="btn-gold lux-btn hidden" style="padding:7px 12px; font-size:0.78rem;">Sign Out</button>
     </div>
   </header>
 
-  <main class="container admin-wrap">
-    <p class="eyebrow-dark">Management</p>
-    <h1 style="font-size:2.2rem;">ELTRIVOX Dashboard</h1>
-
-    <div class="admin-grid">
-      <!-- Add Product -->
-      <form id="add-product-form" class="smart-card admin-card">
-        <h3>Add New Product</h3>
-        <input type="text" id="prod-name" placeholder="Product Name" required />
-        <input type="text" id="prod-category" placeholder="Category slug (e.g. men-shirt, watch)" required />
-        <input type="number" id="prod-price" placeholder="Price (৳)" required />
-        <input type="number" id="prod-compare" placeholder="Compare-at Price (optional)" />
-        <input type="number" id="prod-stock" placeholder="Stock Quantity" value="15" required />
-        <input type="url" id="prod-image" placeholder="Image URL (https://...)" required />
-        <textarea id="prod-desc" rows="2" placeholder="Description"></textarea>
-        <button type="submit" class="btn-gold lux-btn full-width">Publish Product</button>
-        <p id="prod-admin-status" class="status-text"></p>
+  <main class="admin-shell">
+    <section id="login-section" class="panel-box anim-card">
+      <h2>Admin Sign In</h2>
+      <p class="muted-text" style="margin-bottom:12px;">Sign in manually with your authorized admin account.</p>
+      <form id="admin-login-form" class="checkout-form">
+        <input type="email" id="admin-email" placeholder="Admin Email" autocomplete="off" required />
+        <input type="password" id="admin-pass" placeholder="Password" autocomplete="new-password" required />
+        <button type="submit" class="btn-gold lux-btn">Sign In</button>
+        <p id="login-msg" class="status-text"></p>
       </form>
+    </section>
 
-      <!-- Post Notification -->
-      <form id="add-notif-form" class="smart-card admin-card">
-        <h3>Post Store Notification</h3>
-        <input type="text" id="notif-title" placeholder="Alert Title" required />
-        <textarea id="notif-msg" rows="3" placeholder="Notification message..." required></textarea>
-        <button type="submit" class="btn-gold lux-btn full-width">Send Alert</button>
-        <p id="notif-admin-status" class="status-text"></p>
-      </form>
+    <div id="dashboard-section" class="hidden">
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Order Target &amp; Achievement</h3>
+          <button type="button" class="btn-excel lux-btn" id="download-excel-btn">Download Orders &amp; Customers (Excel)</button>
+        </div>
 
-      <!-- Orders -->
-      <div class="smart-card admin-card">
-        <h3>Recent Orders</h3>
-        <div id="admin-orders-list" class="admin-list"><p class="muted-text">Loading orders...</p></div>
-      </div>
+        <div class="targets-grid">
+          <div class="target-card">
+            <div class="target-top">
+              <strong>Today Order Target</strong>
+              <span class="target-pct" id="today-target-pct">0%</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--ink-secondary);">
+              Achieved: <strong id="today-achieved-count">0</strong> / <strong id="today-goal-display">10</strong> orders
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="today-progress-bar"></div>
+            </div>
+            <div class="target-goal-row">
+              <span>Daily Target:</span>
+              <input type="number" min="1" id="today-target-input" class="target-goal-input" value="10" />
+            </div>
+          </div>
 
-      <!-- Inquiries -->
-      <div class="smart-card admin-card">
-        <h3>Customer Inquiries</h3>
-        <div id="admin-inquiries-list" class="admin-list"><p class="muted-text">Loading inquiries...</p></div>
-      </div>
+          <div class="target-card">
+            <div class="target-top">
+              <strong>Monthly Order Target</strong>
+              <span class="target-pct" id="month-target-pct">0%</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--ink-secondary);">
+              Achieved: <strong id="month-achieved-count">0</strong> / <strong id="month-goal-display">200</strong> orders
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="month-progress-bar"></div>
+            </div>
+            <div class="target-goal-row">
+              <span>Monthly Target:</span>
+              <input type="number" min="1" id="month-target-input" class="target-goal-input" value="200" />
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <button type="button" class="stat-tile lux-btn" data-view="today-all">
+            <div class="stat-val" id="cnt-today-all">0</div>
+            <div class="stat-lbl">Today Total Order</div>
+          </button>
+          <button type="button" class="stat-tile lux-btn" data-view="today-pending">
+            <div class="stat-val" id="cnt-today-pending">0</div>
+            <div class="stat-lbl">Today Pending</div>
+          </button>
+          <button type="button" class="stat-tile lux-btn" data-view="today-delivered">
+            <div class="stat-val" id="cnt-today-delivered">0</div>
+            <div class="stat-lbl">Today Delivered</div>
+          </button>
+          <button type="button" class="stat-tile lux-btn" data-view="month-all">
+            <div class="stat-val" id="cnt-month-all">0</div>
+            <div class="stat-lbl">Monthly Total Order</div>
+          </button>
+          <button type="button" class="stat-tile lux-btn" data-view="month-delivered">
+            <div class="stat-val" id="cnt-month-delivered">0</div>
+            <div class="stat-lbl">Monthly Delivered</div>
+          </button>
+        </div>
+      </section>
+
+      <section id="orders-cart-section" class="panel-box hidden anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title" id="orders-cart-heading">Order Carts</h3>
+          <button type="button" class="btn-enable lux-btn" id="close-cart-view-btn">Close View</button>
+        </div>
+        <div id="orders-cart-container" class="orders-stack"></div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Date-Wise Notifications</h3>
+          <span class="time-sm" id="notif-active-date">Select Date</span>
+        </div>
+
+        <div class="filter-strip">
+          <input type="date" id="notif-date-picker" class="date-field" />
+          <button type="button" class="btn-gold lux-btn" id="load-date-notifs-btn" style="padding:7px 12px; font-size:0.78rem;">Show Notifications</button>
+          <button type="button" class="btn-enable lux-btn" id="load-today-notifs-btn">Today</button>
+        </div>
+
+        <div id="date-notifs-container" class="notif-list-box">
+          <p class="muted-text">Pick a date and tap <strong>Show Notifications</strong>. Tap any item to view Full Details, Accept, or Delete.</p>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Men &amp; Women Outfit Edit (Text &amp; Photos)</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="outfit-edit-panel">Enable</button>
+        </div>
+
+        <div id="outfit-edit-panel" class="section-body-panel hidden">
+          <form id="outfit-edit-form" class="checkout-form">
+            <div class="two-col">
+              <input type="text" id="outfit-eyebrow-input" placeholder="Top Label (e.g., Signature Styling)" required />
+              <input type="text" id="outfit-title-input" placeholder="Section Title (e.g., Men & Women Outfit Edit)" required />
+            </div>
+            <input type="text" id="outfit-subtitle-input" placeholder="Section Subtitle" required />
+
+            <div id="outfit-cards-editor"></div>
+
+            <button type="submit" class="btn-gold lux-btn" id="save-outfit-edit-btn" style="margin-top:6px;">Save Outfit Edit</button>
+            <p id="outfit-edit-msg" class="status-text"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title" id="prod-section-title">Add / Edit Product</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="prod-panel">Enable</button>
+        </div>
+
+        <div id="prod-panel" class="section-body-panel hidden">
+          <div class="flex-bar" style="margin-bottom:8px;">
+            <span class="muted-text" style="font-size:0.78rem;">2 Image Links + Upload from Device</span>
+            <button type="button" class="btn-ghost-sm lux-btn hidden" id="cancel-prod-edit">Cancel Edit</button>
+          </div>
+
+          <form id="product-form" class="checkout-form">
+            <input type="hidden" id="prod-edit-id" />
+            <input type="text" id="prod-name-input" placeholder="Product Name" required />
+            <select id="prod-cat-select"></select>
+
+            <div class="three-col-inputs">
+              <input type="number" id="prod-price-input" placeholder="Price (৳)" required />
+              <input type="number" id="prod-compare-input" placeholder="Old Price (optional)" />
+              <input type="number" id="prod-stock-input" placeholder="Stock Qty *" required />
+            </div>
+
+            <div class="two-col">
+              <input type="url" id="prod-link-1" placeholder="Image Link 1 (https://...)" />
+              <input type="url" id="prod-link-2" placeholder="Image Link 2 (https://...)" />
+            </div>
+
+            <div class="upload-box">
+              <label for="prod-device-file">Upload Picture from Device</label>
+              <input type="file" id="prod-device-file" accept="image/*" />
+              <div id="prod-img-thumbs" class="preview-strip"></div>
+            </div>
+
+            <textarea id="prod-desc-input" rows="2" placeholder="Product description..." required></textarea>
+            <button type="submit" class="btn-gold lux-btn" id="prod-submit-btn">Save Product</button>
+            <p id="prod-form-msg" class="status-text"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Categories (Add / Delete)</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="cat-panel">Enable</button>
+        </div>
+
+        <div id="cat-panel" class="section-body-panel hidden">
+          <form id="category-form" class="checkout-form">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+              <input type="text" id="cat-name-input" placeholder="Category name (e.g., perfume, kids)" required />
+              <button type="submit" class="btn-emerald lux-btn" style="padding:0 16px;">Add</button>
+            </div>
+            <p id="cat-form-msg" class="status-text"></p>
+          </form>
+          <div id="categories-chips-box" class="cat-tags"></div>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Edit About ELTRIVOX</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="about-panel">Enable</button>
+        </div>
+
+        <div id="about-panel" class="section-body-panel hidden">
+          <form id="about-edit-form" class="checkout-form">
+            <input type="text" id="about-title-field" placeholder="About Title" required />
+            <textarea id="about-body-field" rows="3" placeholder="About ELTRIVOX description..." required></textarea>
+            <button type="submit" class="btn-emerald lux-btn">Save About</button>
+            <p id="about-form-msg" class="status-text"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">Post Store Notification</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="notif-post-panel">Enable</button>
+        </div>
+
+        <div id="notif-post-panel" class="section-body-panel hidden">
+          <form id="notif-create-form" class="checkout-form">
+            <input type="text" id="notif-title-field" placeholder="Notification Title" required />
+            <input type="text" id="notif-msg-field" placeholder="Notification Message" required />
+            <button type="submit" class="btn-emerald lux-btn">Publish Notification</button>
+            <p id="notif-form-msg" class="status-text"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
+          <h3 class="panel-title">All Store Products (Edit / Delete)</h3>
+          <button type="button" class="btn-enable lux-btn" data-enable-target="all-prods-panel">Enable</button>
+        </div>
+
+        <div id="all-prods-panel" class="section-body-panel hidden">
+          <div id="all-prods-container">Loading products...</div>
+        </div>
+      </section>
     </div>
   </main>
+
+  <div id="order-detail-modal" class="detail-modal-overlay hidden">
+    <div class="detail-modal-card" id="order-detail-content"></div>
+  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, onSnapshot, updateDoc, doc, serverTimestamp, query, orderBy
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+      setPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      addDoc,
+      onSnapshot,
+      updateDoc,
+      deleteDoc,
+      serverTimestamp,
+      query,
+      orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -98,94 +627,743 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getFirestore(app);
 
-    document.getElementById("add-product-form").addEventListener("submit", async (e) => {
+    const DEFAULT_CATS = [
+      "men-shirt", "panjabi", "t-shirt", "long-pant", "underwear",
+      "women", "baby", "lifestyle", "device", "mobile-accessories",
+      "laptop-accessories", "leather-bag", "leather-shoes", "shoes",
+      "watch", "cosmetics"
+    ];
+
+    const DEFAULT_OUTFIT_EDIT = {
+      eyebrow: "Signature Styling",
+      title: "Men & Women Outfit Edit",
+      subtitle: "Editorial styling inspiration across formal wear, festive cuts, and modern silhouettes.",
+      cards: [
+        {
+          tag: "Men • Formal",
+          title: "Tailored Blazer & Crisp Shirt",
+          description: "Structured shoulders and clean lines for formal meetings, dinners, and evenings.",
+          buttonText: "Browse Men Shirts",
+          category: "men-shirt",
+          image: "https://users-photos.b-cdn.net/179947/media/asset/Anna%20Michell%20Portfolio%2083.jpg?width=1080"
+        },
+        {
+          tag: "Women • Chic",
+          title: "Modern Blazer & Wide Tailoring",
+          description: "Polished contemporary proportions pairing effortless drape with timeless structure.",
+          buttonText: "Browse Women Edit",
+          category: "women",
+          image: "https://cdn.mos.cms.futurecdn.net/cGmkP8Kv59s88BVPhC8YXU.jpg"
+        },
+        {
+          tag: "Men • Festive",
+          title: "Heritage Festive & Ethnic Cut",
+          description: "Warm tones and refined layering suited for celebrations, Jummah, and gatherings.",
+          buttonText: "Browse Panjabi",
+          category: "panjabi",
+          image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80"
+        },
+        {
+          tag: "Women • Evening",
+          title: "Noir & Gold Evening Edit",
+          description: "Champagne accents and dramatic poise crafted for special occasions.",
+          buttonText: "Explore Collection",
+          category: "women",
+          image: "https://images.splitshire.com/full/image_58bdf9.png"
+        }
+      ]
+    };
+
+    const STARTER_ITEMS = [
+      { id: "p1", name: "Executive Poplin Men Shirt", category: "men-shirt", price: 1850, compareAtPrice: 2200, stock: 18, sold: 54, description: "Crisp cotton-blend tailored shirt with refined collar and clean cuffs.", image: "https://users-photos.b-cdn.net/179947/media/asset/Anna%20Michell%20Portfolio%2083.jpg?width=1080" },
+      { id: "p2", name: "Royal Embroidered Panjabi", category: "panjabi", price: 3200, compareAtPrice: 3800, stock: 12, sold: 78, description: "Classic panjabi with subtle tonal embroidery for festive and Friday wear.", image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80" },
+      { id: "p3", name: "Heavyweight Luxury T-Shirt", category: "t-shirt", price: 1150, compareAtPrice: 1400, stock: 25, sold: 112, description: "Soft combed cotton t-shirt that keeps its shape wash after wash.", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80" },
+      { id: "p4", name: "Tailored Chino Long Pant", category: "long-pant", price: 2150, compareAtPrice: 2500, stock: 15, sold: 46, description: "Stretch-comfort long pant cut for smart daily wear and travel.", image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80" },
+      { id: "p5", name: "Breathable Bamboo Trunk Underwear", category: "underwear", price: 750, compareAtPrice: 900, stock: 32, sold: 89, description: "Tag-free, moisture-wicking waistband trunk designed for all-day comfort.", image: "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&q=80" },
+      { id: "p6", name: "Champagne & Noir Evening Dress", category: "women", price: 6500, compareAtPrice: 7800, stock: 9, sold: 63, description: "Elegant women dress with fluid drape and refined gold accents.", image: "https://images.splitshire.com/full/image_58bdf9.png" },
+      { id: "p7", name: "Soft Organic Baby Dress & Romper Set", category: "baby", price: 1650, compareAtPrice: 1950, stock: 20, sold: 58, description: "Ultra-gentle baby dress set made for delicate skin with easy snap closure.", image: "https://images.unsplash.com/photo-1522771930-78848d9293e8?w=800&q=80" },
+      { id: "p8", name: "Tailored Women Chic Outfit", category: "women", price: 4450, compareAtPrice: 5200, stock: 14, sold: 71, description: "Modern structured blazer and wide-leg trouser ensemble for refined styling.", image: "https://cdn.mos.cms.futurecdn.net/cGmkP8Kv59s88BVPhC8YXU.jpg" },
+      { id: "p9", name: "Smart Fitness & Call Device Watch", category: "device", price: 4200, compareAtPrice: 4900, stock: 8, sold: 37, description: "Sleek smart device with bright display, health tracking, and long battery life.", image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&q=80" },
+      { id: "p10", name: "MagSafe Braided Mobile Charger & Power Kit", category: "mobile-accessories", price: 1490, compareAtPrice: 1750, stock: 28, sold: 84, description: "Fast-charging mobile accessory bundle with reinforced cable and surge protection.", image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&q=80" },
+      { id: "p11", name: "Aluminum Laptop Stand & USB-C Hub", category: "laptop-accessories", price: 2850, compareAtPrice: 3300, stock: 11, sold: 49, description: "Ergonomic laptop accessory elevating screen angle with multi-port connectivity.", image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&q=80" },
+      { id: "p12", name: "Heritage Leather Bag", category: "leather-bag", price: 4900, compareAtPrice: 5600, stock: 0, sold: 66, description: "Structured leather bag with brass hardware and spacious interior compartments.", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80" }
+    ];
+
+    let allOrders = [];
+    let allCustomProducts = [];
+    let allNotifications = [];
+    let currentCategories = [...DEFAULT_CATS];
+    let hiddenStarters = new Set();
+    let currentOutfitEdit = {
+      ...DEFAULT_OUTFIT_EDIT,
+      cards: DEFAULT_OUTFIT_EDIT.cards.map(c => ({ ...c }))
+    };
+    let activeOrderView = null;
+    let selectedNotifDate = "";
+    let uploadedProductDataUrl = "";
+    let outfitCardUploads = ["", "", "", ""];
+
+    function formatDateKey(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function getMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    document.querySelectorAll(".btn-enable[data-enable-target]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const panel = document.getElementById(btn.dataset.enableTarget);
+        if (!panel) return;
+        const willOpen = panel.classList.contains("hidden");
+        panel.classList.toggle("hidden", !willOpen);
+        btn.classList.toggle("is-enabled", willOpen);
+        btn.textContent = willOpen ? "Enabled" : "Enable";
+      });
+    });
+
+    document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const statusEl = document.getElementById("prod-admin-status");
+      const msg = document.getElementById("login-msg");
       try {
-        await addDoc(collection(db, "products"), {
-          name: document.getElementById("prod-name").value.trim(),
-          category: document.getElementById("prod-category").value.trim().toLowerCase(),
-          price: Number(document.getElementById("prod-price").value) || 0,
-          compareAtPrice: Number(document.getElementById("prod-compare").value) || 0,
-          stock: Number(document.getElementById("prod-stock").value) || 0,
-          sold: 0,
-          image: document.getElementById("prod-image").value.trim(),
-          description: document.getElementById("prod-desc").value.trim(),
-          reviews: [],
-          createdAt: serverTimestamp()
-        });
-        e.target.reset();
-        statusEl.textContent = "Product added!";
+        await setPersistence(auth, browserSessionPersistence);
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("admin-email").value.trim(),
+          document.getElementById("admin-pass").value
+        );
+        msg.textContent = "";
       } catch (err) {
-        statusEl.textContent = "Error adding product.";
+        msg.textContent = "Invalid email or password.";
       }
     });
 
-    document.getElementById("add-notif-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const statusEl = document.getElementById("notif-admin-status");
-      try {
-        await addDoc(collection(db, "notifications"), {
-          title: document.getElementById("notif-title").value.trim(),
-          message: document.getElementById("notif-msg").value.trim(),
-          createdAt: serverTimestamp()
-        });
-        e.target.reset();
-        statusEl.textContent = "Notification sent!";
-      } catch (err) {
-        statusEl.textContent = "Error sending notification.";
+    document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      const loginSec = document.getElementById("login-section");
+      const dashSec = document.getElementById("dashboard-section");
+      const logoutBtn = document.getElementById("logout-btn");
+      if (user) {
+        loginSec.classList.add("hidden");
+        dashSec.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        selectedNotifDate = getTodayKey();
+        document.getElementById("notif-date-picker").value = selectedNotifDate;
+        document.getElementById("notif-active-date").textContent = selectedNotifDate;
+        initAdminStreams();
+      } else {
+        loginSec.classList.remove("hidden");
+        dashSec.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
       }
     });
 
-    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
-      const box = document.getElementById("admin-orders-list");
-      if (snap.empty) {
-        box.innerHTML = `<p class="muted-text">No orders yet.</p>`;
+    function initAdminStreams() {
+      const todayGoalSaved = Number(localStorage.getItem("eltrivox_today_target") || "10");
+      const monthGoalSaved = Number(localStorage.getItem("eltrivox_month_target") || "200");
+      document.getElementById("today-target-input").value = String(todayGoalSaved);
+      document.getElementById("month-target-input").value = String(monthGoalSaved);
+
+      document.getElementById("today-target-input").addEventListener("input", () => updateStatsAndTargets());
+      document.getElementById("month-target-input").addEventListener("input", () => updateStatsAndTargets());
+
+      onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+        allOrders = snap.docs.map(d => {
+          const data = d.data();
+          const dt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+          return {
+            id: d.id,
+            ...data,
+            dateObj: dt,
+            dateKey: formatDateKey(dt),
+            monthKey: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`
+          };
+        });
+        updateStatsAndTargets();
+        if (activeOrderView) renderSelectedOrderCarts();
+      });
+
+      onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
+        allCustomProducts = snap.docs.map(d => ({ id: d.id, ...d.data(), isStarter: false }));
+        renderAllProductsList();
+      });
+
+      onSnapshot(query(collection(db, "notifications"), orderBy("createdAt", "desc")), (snap) => {
+        allNotifications = snap.docs.map(d => {
+          const data = d.data();
+          const dt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date();
+          return {
+            id: d.id,
+            ...data,
+            dateObj: dt,
+            dateKey: formatDateKey(dt)
+          };
+        });
+        renderNotificationsForDate(selectedNotifDate || getTodayKey());
+      });
+
+      onSnapshot(doc(db, "settings", "categories"), (snap) => {
+        const saved = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+        currentCategories = Array.from(new Set([...DEFAULT_CATS, ...saved].filter(Boolean)));
+        renderCategorySelectAndChips();
+        renderOutfitCardsEditor();
+      });
+
+      onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
+        hiddenStarters = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
+        renderAllProductsList();
+      });
+
+      onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          currentOutfitEdit = {
+            eyebrow: d.eyebrow || DEFAULT_OUTFIT_EDIT.eyebrow,
+            title: d.title || DEFAULT_OUTFIT_EDIT.title,
+            subtitle: d.subtitle || DEFAULT_OUTFIT_EDIT.subtitle,
+            cards: DEFAULT_OUTFIT_EDIT.cards.map((defCard, idx) => {
+              const savedCard = Array.isArray(d.cards) ? d.cards[idx] : null;
+              return savedCard ? { ...defCard, ...savedCard } : { ...defCard };
+            })
+          };
+        }
+        fillOutfitFormFromState();
+      });
+
+      getDoc(doc(db, "settings", "about")).then((snap) => {
+        if (snap.exists()) {
+          document.getElementById("about-title-field").value = snap.data().title || "About ELTRIVOX";
+          document.getElementById("about-body-field").value = snap.data().body || "";
+        }
+      }).catch(() => {});
+    }
+
+    function updateStatsAndTargets() {
+      const todayKey = getTodayKey();
+      const monthKey = getMonthKey();
+
+      const todayOrders = allOrders.filter(o => o.dateKey === todayKey);
+      const todayPending = todayOrders.filter(o => (o.status || "pending").toLowerCase() === "pending");
+      const todayDelivered = todayOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+
+      const monthOrders = allOrders.filter(o => o.monthKey === monthKey);
+      const monthDelivered = monthOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+
+      document.getElementById("cnt-today-all").textContent = String(todayOrders.length);
+      document.getElementById("cnt-today-pending").textContent = String(todayPending.length);
+      document.getElementById("cnt-today-delivered").textContent = String(todayDelivered.length);
+      document.getElementById("cnt-month-all").textContent = String(monthOrders.length);
+      document.getElementById("cnt-month-delivered").textContent = String(monthDelivered.length);
+
+      const todayGoal = Math.max(1, Number(document.getElementById("today-target-input").value || 10));
+      const monthGoal = Math.max(1, Number(document.getElementById("month-target-input").value || 200));
+      localStorage.setItem("eltrivox_today_target", String(todayGoal));
+      localStorage.setItem("eltrivox_month_target", String(monthGoal));
+
+      const todayAchieved = todayOrders.length;
+      const monthAchieved = monthOrders.length;
+      const todayPct = Math.min(100, Math.round((todayAchieved / todayGoal) * 100));
+      const monthPct = Math.min(100, Math.round((monthAchieved / monthGoal) * 100));
+
+      document.getElementById("today-goal-display").textContent = String(todayGoal);
+      document.getElementById("today-achieved-count").textContent = String(todayAchieved);
+      document.getElementById("today-target-pct").textContent = `${todayPct}%`;
+      document.getElementById("today-progress-bar").style.width = `${todayPct}%`;
+
+      document.getElementById("month-goal-display").textContent = String(monthGoal);
+      document.getElementById("month-achieved-count").textContent = String(monthAchieved);
+      document.getElementById("month-target-pct").textContent = `${monthPct}%`;
+      document.getElementById("month-progress-bar").style.width = `${monthPct}%`;
+    }
+
+    document.querySelectorAll(".stat-tile[data-view]").forEach(tile => {
+      tile.addEventListener("click", () => {
+        activeOrderView = tile.dataset.view;
+        document.querySelectorAll(".stat-tile").forEach(t => t.classList.toggle("active", t === tile));
+        document.getElementById("orders-cart-section").classList.remove("hidden");
+        renderSelectedOrderCarts();
+      });
+    });
+
+    document.getElementById("close-cart-view-btn").addEventListener("click", () => {
+      activeOrderView = null;
+      document.querySelectorAll(".stat-tile").forEach(t => t.classList.remove("active"));
+      document.getElementById("orders-cart-section").classList.add("hidden");
+    });
+
+    function getFilteredOrdersByView(view) {
+      const todayKey = getTodayKey();
+      const monthKey = getMonthKey();
+      if (view === "today-all") return allOrders.filter(o => o.dateKey === todayKey);
+      if (view === "today-pending") return allOrders.filter(o => o.dateKey === todayKey && (o.status || "pending").toLowerCase() === "pending");
+      if (view === "today-delivered") return allOrders.filter(o => o.dateKey === todayKey && (o.status || "").toLowerCase() === "delivered");
+      if (view === "month-all") return allOrders.filter(o => o.monthKey === monthKey);
+      if (view === "month-delivered") return allOrders.filter(o => o.monthKey === monthKey && (o.status || "").toLowerCase() === "delivered");
+      return [];
+    }
+
+    function renderSelectedOrderCarts() {
+      const container = document.getElementById("orders-cart-container");
+      const heading = document.getElementById("orders-cart-heading");
+      const titles = {
+        "today-all": "Today Total Orders",
+        "today-pending": "Today Pending Orders",
+        "today-delivered": "Today Delivered Orders",
+        "month-all": "Monthly Total Orders",
+        "month-delivered": "Monthly Delivered Orders"
+      };
+      heading.textContent = titles[activeOrderView] || "Order Carts";
+      const list = getFilteredOrdersByView(activeOrderView);
+
+      if (!list.length) {
+        container.innerHTML = `<p class="muted-text">No orders in this view.</p>`;
         return;
       }
-      box.innerHTML = snap.docs.map(d => {
-        const o = d.data();
+
+      container.innerHTML = list.map((o, idx) => {
+        const displayId = o.orderCode || o.id.slice(-6).toUpperCase();
+        const items = Array.isArray(o.items) ? o.items : [];
+        const st = (o.status || "pending").toLowerCase();
+
         return `
-          <div class="admin-row">
-            <div class="admin-row-top">
-              <strong>${o.orderCode || d.id.slice(-6)}</strong>
-              <span>৳${Number(o.total || 0).toLocaleString()}</span>
+          <div class="order-cart-box" style="animation-delay:${Math.min(idx * 45, 300)}ms;">
+            <div class="order-cart-header">
+              <div class="order-id-group">
+                <span class="tag-dark">Order #${escapeHtml(displayId)}</span>
+                <button type="button" class="copy-order-btn" onclick="window.copyAdminOrderId('${escapeHtml(displayId)}', this)">Copy ID</button>
+                <span class="tag-gold">${escapeHtml(st.toUpperCase())}</span>
+              </div>
+              <span class="time-sm">${escapeHtml(o.dateKey)}</span>
             </div>
-            <div>${o.customerName || ""} • ${o.phone || ""}</div>
-            <div>Pay: ${o.paymentMethod || ""} (${o.trxId || ""})</div>
-            <select onchange="window.updateOrderStatus('${d.id}', this.value)">
-              ${["pending", "confirmed", "shipped", "delivered"].map(st =>
-                `<option value="${st}" ${(o.status || "pending") === st ? "selected" : ""}>${st.toUpperCase()}</option>`
-              ).join("")}
-            </select>
+
+            <div class="order-cart-body">
+              <div class="order-info-pills">
+                <div class="info-pill"><strong>Customer:</strong> ${escapeHtml(o.customerName || "N/A")}</div>
+                <div class="info-pill"><strong>Phone:</strong> ${escapeHtml(o.phone || "N/A")}</div>
+                <div class="info-pill"><strong>Address:</strong> ${escapeHtml(o.address || "N/A")}</div>
+                <div class="info-pill"><strong>Payment:</strong> ${escapeHtml(o.paymentMethod || "")} • ${escapeHtml(o.trxId || "")}</div>
+              </div>
+
+              <div class="cart-line-items">
+                ${items.map(it => `
+                  <div class="cart-line-item">
+                    <div class="cart-line-left">
+                      <img class="cart-line-img" src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" alt="${escapeHtml(it.name)}" />
+                      <div>
+                        <strong>${escapeHtml(it.name)}</strong>
+                        <div style="font-size:0.74rem; color:var(--ink-secondary);">${it.size ? `Size: ${escapeHtml(it.size)} • ` : ""}Qty: ${Number(it.qty || 1)}</div>
+                      </div>
+                    </div>
+                    <strong>৳${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}</strong>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="order-cart-footer">
+              <strong>Total: ৳${Number(o.total || 0).toLocaleString()}</strong>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select class="status-select" onchange="window.updateOrderStatusDoc('${o.id}', this.value)">
+                  ${["pending", "confirmed", "shipped", "delivered"].map(opt =>
+                    `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt.toUpperCase()}</option>`
+                  ).join("")}
+                </select>
+                <button type="button" class="act-detail lux-btn" onclick="window.openOrderDetailModal('${o.id}')">Full Details</button>
+                <button type="button" class="act-delete lux-btn" onclick="window.deleteOrderDoc('${o.id}')">Delete</button>
+              </div>
+            </div>
           </div>
         `;
       }).join("");
-    });
+    }
 
-    window.updateOrderStatus = async (orderId, nextStatus) => {
+    window.copyAdminOrderId = async (code, btn) => {
       try {
-        await updateDoc(doc(db, "orders", orderId), { status: nextStatus });
+        await navigator.clipboard.writeText(code);
+      } catch (e) {}
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "✓ Copied";
+        btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = prev; btn.classList.remove("copied"); }, 1400);
+      }
+    };
+
+    window.updateOrderStatusDoc = async (docId, nextStatus) => {
+      try {
+        await updateDoc(doc(db, "orders", docId), { status: nextStatus });
       } catch (e) {}
     };
 
-    onSnapshot(query(collection(db, "inquiries"), orderBy("createdAt", "desc")), (snap) => {
-      const box = document.getElementById("admin-inquiries-list");
-      if (snap.empty) {
-        box.innerHTML = `<p class="muted-text">No inquiries yet.</p>`;
+    window.deleteOrderDoc = async (docId) => {
+      if (!confirm("Delete this order permanently?")) return;
+      try {
+        await deleteDoc(doc(db, "orders", docId));
+      } catch (e) {}
+    };
+
+    window.openOrderDetailModal = (docId) => {
+      const o = allOrders.find(x => x.id === docId);
+      if (!o) return;
+      const items = Array.isArray(o.items) ? o.items : [];
+      document.getElementById("order-detail-content").innerHTML = `
+        <div class="drawer-header">
+          <div>
+            <span class="eyebrow-sm">Full Order Details</span>
+            <h3>Order #${escapeHtml(o.orderCode || o.id.slice(-6).toUpperCase())}</h3>
+          </div>
+          <button type="button" class="close-btn" onclick="document.getElementById('order-detail-modal').classList.add('hidden')">&times;</button>
+        </div>
+        <p style="font-size:0.84rem; margin-bottom:12px;">
+          <strong>Customer:</strong> ${escapeHtml(o.customerName || "")}<br />
+          <strong>Phone:</strong> ${escapeHtml(o.phone || "")}<br />
+          <strong>Address:</strong> ${escapeHtml(o.address || "")}<br />
+          <strong>Payment:</strong> ${escapeHtml(o.paymentMethod || "")} (From: ${escapeHtml(o.senderNumber || "")}, TrxID: ${escapeHtml(o.trxId || "")})<br />
+          <strong>Total:</strong> ৳${Number(o.total || 0).toLocaleString()}
+        </p>
+        ${items.map(it => `
+          <div class="detail-prod-card">
+            <img class="detail-prod-img" src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" onclick="this.classList.toggle('zoomed')" />
+            <div>
+              <strong>${escapeHtml(it.name)}</strong>
+              <div style="font-size:0.78rem; color:var(--ink-secondary);">${it.size ? `Size: ${escapeHtml(it.size)} • ` : ""}Qty: ${Number(it.qty || 1)} • Price: ৳${Number(it.price || 0).toLocaleString()}</div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+      document.getElementById("order-detail-modal").classList.remove("hidden");
+    };
+
+    document.getElementById("load-date-notifs-btn").addEventListener("click", () => {
+      const picked = document.getElementById("notif-date-picker").value || getTodayKey();
+      selectedNotifDate = picked;
+      document.getElementById("notif-active-date").textContent = picked;
+      renderNotificationsForDate(picked);
+    });
+
+    document.getElementById("load-today-notifs-btn").addEventListener("click", () => {
+      const today = getTodayKey();
+      selectedNotifDate = today;
+      document.getElementById("notif-date-picker").value = today;
+      document.getElementById("notif-active-date").textContent = today;
+      renderNotificationsForDate(today);
+    });
+
+    function renderNotificationsForDate(dateKey) {
+      const box = document.getElementById("date-notifs-container");
+      const list = allNotifications.filter(n => n.dateKey === dateKey);
+      if (!list.length) {
+        box.innerHTML = `<p class="muted-text">No notifications on ${escapeHtml(dateKey)}.</p>`;
         return;
       }
-      box.innerHTML = snap.docs.map(d => {
-        const qItem = d.data();
-        return `
-          <div class="admin-row">
-            <strong>${qItem.name || ""} (${qItem.phone || ""})</strong>
-            <p>${qItem.message || ""}</p>
+      box.innerHTML = list.map(n => `
+        <div class="notif-card-item ${n.accepted ? "is-accepted" : ""}" onclick="this.classList.toggle('open')">
+          <div class="flex-bar">
+            <strong>${escapeHtml(n.title || "Update")}</strong>
+            <span class="time-sm">${escapeHtml(n.dateKey)}</span>
           </div>
-        `;
-      }).join("");
+          <p style="font-size:0.82rem; color:var(--ink-secondary); margin-top:4px;">${escapeHtml(n.message || "")}</p>
+          <div class="notif-drawer-btns" onclick="event.stopPropagation()">
+            <button type="button" class="act-accept lux-btn" onclick="window.acceptNotifDoc('${n.id}')">Accept</button>
+            <button type="button" class="act-delete lux-btn" onclick="window.deleteNotifDoc('${n.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.acceptNotifDoc = async (id) => {
+      try { await updateDoc(doc(db, "notifications", id), { accepted: true }); } catch (e) {}
+    };
+    window.deleteNotifDoc = async (id) => {
+      try { await deleteDoc(doc(db, "notifications", id)); } catch (e) {}
+    };
+
+    function fillOutfitFormFromState() {
+      document.getElementById("outfit-eyebrow-input").value = currentOutfitEdit.eyebrow || "";
+      document.getElementById("outfit-title-input").value = currentOutfitEdit.title || "";
+      document.getElementById("outfit-subtitle-input").value = currentOutfitEdit.subtitle || "";
+      renderOutfitCardsEditor();
+    }
+
+    function renderOutfitCardsEditor() {
+      const wrap = document.getElementById("outfit-cards-editor");
+      if (!wrap) return;
+      wrap.innerHTML = (currentOutfitEdit.cards || []).map((c, idx) => `
+        <div class="outfit-editor-card">
+          <div class="outfit-editor-head">
+            <strong>Card ${idx + 1}</strong>
+            <img class="outfit-thumb-preview" id="outfit-prev-${idx}" src="${escapeHtml(outfitCardUploads[idx] || c.image || "")}" alt="Preview" />
+          </div>
+          <div class="two-col">
+            <input type="text" id="outfit-tag-${idx}" value="${escapeHtml(c.tag || "")}" placeholder="Tag" required />
+            <input type="text" id="outfit-title-${idx}" value="${escapeHtml(c.title || "")}" placeholder="Card Title" required />
+          </div>
+          <input type="text" id="outfit-desc-${idx}" value="${escapeHtml(c.description || "")}" placeholder="Description" required />
+          <div class="two-col">
+            <input type="text" id="outfit-btn-${idx}" value="${escapeHtml(c.buttonText || "")}" placeholder="Button Text" required />
+            <select id="outfit-cat-${idx}">
+              ${currentCategories.map(cat => `<option value="${escapeHtml(cat)}" ${c.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}
+            </select>
+          </div>
+          <input type="url" id="outfit-img-${idx}" value="${escapeHtml(c.image || "")}" placeholder="Image URL" required />
+          <input type="file" accept="image/*" onchange="window.handleOutfitUpload(${idx}, this)" />
+        </div>
+      `).join("");
+    }
+
+    window.handleOutfitUpload = (idx, inputEl) => {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        outfitCardUploads[idx] = String(reader.result || "");
+        const prev = document.getElementById(`outfit-prev-${idx}`);
+        if (prev) prev.src = outfitCardUploads[idx];
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("outfit-edit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("outfit-edit-msg");
+      const cards = [0, 1, 2, 3].map(idx => ({
+        tag: document.getElementById(`outfit-tag-${idx}`).value.trim(),
+        title: document.getElementById(`outfit-title-${idx}`).value.trim(),
+        description: document.getElementById(`outfit-desc-${idx}`).value.trim(),
+        buttonText: document.getElementById(`outfit-btn-${idx}`).value.trim(),
+        category: document.getElementById(`outfit-cat-${idx}`).value,
+        image: outfitCardUploads[idx] || document.getElementById(`outfit-img-${idx}`).value.trim()
+      }));
+      try {
+        await setDoc(doc(db, "settings", "outfit_edit"), {
+          eyebrow: document.getElementById("outfit-eyebrow-input").value.trim(),
+          title: document.getElementById("outfit-title-input").value.trim(),
+          subtitle: document.getElementById("outfit-subtitle-input").value.trim(),
+          cards
+        });
+        msg.textContent = "Outfit Edit saved!";
+      } catch (err) {
+        msg.textContent = "Failed to save Outfit Edit.";
+      }
+    });
+
+    function renderCategorySelectAndChips() {
+      const sel = document.getElementById("prod-cat-select");
+      const box = document.getElementById("categories-chips-box");
+      if (sel) {
+        sel.innerHTML = currentCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      }
+      if (box) {
+        box.innerHTML = currentCategories.map(c => `
+          <span class="cat-tag">
+            ${escapeHtml(c)}
+            ${!DEFAULT_CATS.includes(c) ? `<button type="button" onclick="window.removeCustomCategory('${escapeHtml(c)}')">&times;</button>` : ""}
+          </span>
+        `).join("");
+      }
+    }
+
+    document.getElementById("category-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("cat-name-input");
+      const msg = document.getElementById("cat-form-msg");
+      const slug = inp.value.trim().toLowerCase().replace(/\s+/g, "-");
+      if (!slug) return;
+      const nextList = Array.from(new Set([...currentCategories, slug]));
+      try {
+        await setDoc(doc(db, "settings", "categories"), { list: nextList }, { merge: true });
+        inp.value = "";
+        msg.textContent = `Added "${slug}"`;
+      } catch (err) {
+        msg.textContent = "Could not add category.";
+      }
+    });
+
+    window.removeCustomCategory = async (slug) => {
+      const nextList = currentCategories.filter(c => c !== slug);
+      try {
+        await setDoc(doc(db, "settings", "categories"), { list: nextList });
+      } catch (e) {}
+    };
+
+    document.getElementById("prod-device-file").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      const thumbs = document.getElementById("prod-img-thumbs");
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedProductDataUrl = String(reader.result || "");
+        thumbs.innerHTML = `<img src="${escapeHtml(uploadedProductDataUrl)}" alt="Preview" />`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("prod-edit-id").value.trim();
+      const link1 = document.getElementById("prod-link-1").value.trim();
+      const link2 = document.getElementById("prod-link-2").value.trim();
+      const chosenImg = uploadedProductDataUrl || link1 || link2 || "https://images.splitshire.com/full/image_58bdf9.png";
+      const msg = document.getElementById("prod-form-msg");
+
+      const payload = {
+        name: document.getElementById("prod-name-input").value.trim(),
+        category: document.getElementById("prod-cat-select").value,
+        price: Number(document.getElementById("prod-price-input").value) || 0,
+        compareAtPrice: Number(document.getElementById("prod-compare-input").value) || 0,
+        stock: Math.max(0, Number(document.getElementById("prod-stock-input").value) || 0),
+        image: chosenImg,
+        description: document.getElementById("prod-desc-input").value.trim()
+      };
+
+      try {
+        if (editId) {
+          await updateDoc(doc(db, "products", editId), payload);
+          msg.textContent = "Product updated!";
+        } else {
+          await addDoc(collection(db, "products"), { ...payload, sold: 0, reviews: [], createdAt: serverTimestamp() });
+          msg.textContent = "Product published!";
+        }
+        resetProductForm();
+      } catch (err) {
+        msg.textContent = "Error saving product.";
+      }
+    });
+
+    function resetProductForm() {
+      document.getElementById("product-form").reset();
+      document.getElementById("prod-edit-id").value = "";
+      document.getElementById("prod-img-thumbs").innerHTML = "";
+      document.getElementById("cancel-prod-edit").classList.add("hidden");
+      uploadedProductDataUrl = "";
+    }
+
+    document.getElementById("cancel-prod-edit").addEventListener("click", resetProductForm);
+
+    function renderAllProductsList() {
+      const box = document.getElementById("all-prods-container");
+      if (!box) return;
+      const starters = STARTER_ITEMS.filter(s => !hiddenStarters.has(s.id)).map(s => ({ ...s, isStarter: true }));
+      const combined = [...allCustomProducts, ...starters];
+
+      box.innerHTML = combined.map(p => `
+        <div class="prod-item-row">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img class="prod-item-thumb" src="${escapeHtml(p.image || "")}" alt="${escapeHtml(p.name)}" />
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <div style="font-size:0.74rem; color:var(--ink-secondary);">${escapeHtml(p.category)} • ৳${Number(p.price || 0).toLocaleString()} • Stock: ${Number(p.stock ?? 0)}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${!p.isStarter ? `<button type="button" class="act-edit lux-btn" onclick="window.beginEditCustomProd('${p.id}')">Edit</button>` : ""}
+            <button type="button" class="act-delete lux-btn" onclick="window.deleteCatalogProd('${p.id}', ${Boolean(p.isStarter)})">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.beginEditCustomProd = (id) => {
+      const p = allCustomProducts.find(x => x.id === id);
+      if (!p) return;
+      const panel = document.getElementById("prod-panel");
+      panel.classList.remove("hidden");
+      document.getElementById("prod-edit-id").value = p.id;
+      document.getElementById("prod-name-input").value = p.name || "";
+      document.getElementById("prod-cat-select").value = p.category || "men-shirt";
+      document.getElementById("prod-price-input").value = p.price || "";
+      document.getElementById("prod-compare-input").value = p.compareAtPrice || "";
+      document.getElementById("prod-stock-input").value = p.stock ?? 10;
+      document.getElementById("prod-link-1").value = p.image || "";
+      document.getElementById("prod-desc-input").value = p.description || "";
+      document.getElementById("cancel-prod-edit").classList.remove("hidden");
+      panel.scrollIntoView({ behavior: "smooth" });
+    };
+
+    window.deleteCatalogProd = async (id, isStarter) => {
+      if (!confirm("Delete this product?")) return;
+      if (isStarter) {
+        const nextHidden = Array.from(new Set([...hiddenStarters, id]));
+        try { await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden }); } catch (e) {}
+      } else {
+        try { await deleteDoc(doc(db, "products", id)); } catch (e) {}
+      }
+    };
+
+    document.getElementById("about-edit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("about-form-msg");
+      try {
+        await setDoc(doc(db, "settings", "about"), {
+          title: document.getElementById("about-title-field").value.trim(),
+          body: document.getElementById("about-body-field").value.trim()
+        });
+        msg.textContent = "About saved!";
+      } catch (err) {
+        msg.textContent = "Error saving About.";
+      }
+    });
+
+    document.getElementById("notif-create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("notif-form-msg");
+      try {
+        await addDoc(collection(db, "notifications"), {
+          title: document.getElementById("notif-title-field").value.trim(),
+          message: document.getElementById("notif-msg-field").value.trim(),
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        msg.textContent = "Notification published!";
+      } catch (err) {
+        msg.textContent = "Error publishing notification.";
+      }
+    });
+
+    document.getElementById("download-excel-btn").addEventListener("click", () => {
+      const headers = ["Order ID", "Date", "Status", "Customer", "Phone", "Address", "Payment", "TrxID", "Total"];
+      const rows = allOrders.map(o => [
+        o.orderCode || o.id.slice(-6).toUpperCase(),
+        o.dateKey || "",
+        o.status || "pending",
+        o.customerName || "",
+        o.phone || "",
+        o.address || "",
+        o.paymentMethod || "",
+        o.trxId || "",
+        Number(o.total || 0)
+      ]);
+      const csv = [headers, ...rows]
+        .map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(","))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `eltrivox-orders-${getTodayKey()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
   </script>
 </body>
