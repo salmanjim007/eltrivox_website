@@ -75,8 +75,8 @@ const DEFAULT_CATEGORIES = [
 
 const DEFAULT_OUTFIT_EDIT = {
   eyebrow: "Signature Styling",
-  title: "ELTRIVOX Style Edit",
-  subtitle: "Editorial styling across formal tailoring, modern cuts, and everyday luxury.",
+  title: "Men & Women Outfit Edit",
+  subtitle: "Editorial styling inspiration across formal wear, festive cuts, and modern silhouettes.",
   cards: [
     {
       tag: "Men • Formal",
@@ -97,18 +97,18 @@ const DEFAULT_OUTFIT_EDIT = {
     {
       tag: "Men • Festive",
       title: "Heritage Festive & Ethnic Cut",
-      description: "Warm tones and refined layering suited for celebrations and gatherings.",
+      description: "Warm tones and refined layering suited for celebrations, Jummah, and gatherings.",
       buttonText: "Browse Panjabi",
       category: "panjabi",
       image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80"
     },
     {
-      tag: "Timepieces & Objects",
-      title: "Minimalist Gold & Leather",
-      description: "Refined timepieces and leather essentials built for everyday composure.",
-      buttonText: "Explore Watches",
-      category: "watch",
-      image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80"
+      tag: "Women • Evening",
+      title: "Noir & Gold Evening Edit",
+      description: "Champagne accents and dramatic poise crafted for special occasions.",
+      buttonText: "Explore Collection",
+      category: "women",
+      image: "https://images.splitshire.com/full/image_58bdf9.png"
     }
   ]
 };
@@ -134,7 +134,7 @@ const STARTER_PRODUCTS = [
     compareAtPrice: 3800,
     stock: 12,
     sold: 78,
-    description: "Classic panjabi with subtle tonal embroidery for festive and evening wear.",
+    description: "Classic panjabi with subtle tonal embroidery for festive and Friday wear.",
     image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80",
     reviews: [{ author: "Rafiul K.", rating: 5, comment: "Great stitching and breathable weave." }]
   },
@@ -176,7 +176,7 @@ const STARTER_PRODUCTS = [
   },
   {
     id: "p6",
-    name: "Noir & Gold Evening Dress",
+    name: "Champagne & Noir Evening Dress",
     category: "women",
     price: 6500,
     compareAtPrice: 7800,
@@ -212,15 +212,15 @@ const STARTER_PRODUCTS = [
   },
   {
     id: "p9",
-    name: "ELTRIVOX Smart Watch Pro",
-    category: "watch",
+    name: "Smart Fitness & Call Device Watch",
+    category: "device",
     price: 4200,
     compareAtPrice: 4900,
-    stock: 16,
-    sold: 67,
-    description: "Sleek metallic bezel timepiece with fitness tracking and long battery life.",
-    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80",
-    reviews: [{ author: "Saif A.", rating: 5, comment: "Clean minimalist dial and solid build." }]
+    stock: 8,
+    sold: 37,
+    description: "Sleek smart device with bright display, health tracking, and long battery life.",
+    image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&q=80",
+    reviews: [{ author: "Saif A.", rating: 4, comment: "Smooth UI and good battery backup." }]
   },
   {
     id: "p10",
@@ -252,7 +252,7 @@ const STARTER_PRODUCTS = [
     category: "leather-bag",
     price: 4900,
     compareAtPrice: 5600,
-    stock: 10,
+    stock: 0,
     sold: 66,
     description: "Structured leather bag with brass hardware and spacious interior compartments.",
     image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80",
@@ -264,13 +264,13 @@ const DEFAULT_NOTIFICATIONS = [
   {
     id: "n1",
     title: "ELTRIVOX • Elevate Your Everyday.",
-    message: "Explore minimalist essentials, tailored silhouettes, live order tracking, and dark/light mode.",
+    message: "Luxury minimalist essentials — explore men & women outfit edits, compact cards, dark/light mode, and live order tracking.",
     time: "Today"
   },
   {
     id: "n2",
     title: "Dhaka ৳60 • Outside Dhaka ৳100",
-    message: "Pay delivery charge via bKash, Nagad, or Rocket and track every step with your Order ID.",
+    message: "Pay via bKash, Nagad, or Rocket and track every step with your Order ID.",
     time: "Notice"
   }
 ];
@@ -553,7 +553,7 @@ function initScrollAnimations() {
 
 function listenSettingsRealtime() {
   try {
-    onSnapshot(doc(db, "storeMeta", "about"), (snap) => {
+    onSnapshot(doc(db, "settings", "about"), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         if (data.title) document.getElementById("about-title").textContent = data.title;
@@ -563,7 +563,7 @@ function listenSettingsRealtime() {
   } catch (e) {}
 
   try {
-    onSnapshot(doc(db, "storeMeta", "outfitEdit"), (snap) => {
+    onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
       if (snap.exists()) {
         const d = snap.data();
         const mergedCards = DEFAULT_OUTFIT_EDIT.cards.map((defCard, idx) => {
@@ -584,7 +584,7 @@ function listenSettingsRealtime() {
   }
 
   try {
-    onSnapshot(doc(db, "storeMeta", "categories"), (snap) => {
+    onSnapshot(doc(db, "settings", "categories"), (snap) => {
       const savedList = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
       storeCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...savedList].filter(Boolean)));
       if (activeCategory !== "all" && !storeCategories.includes(activeCategory)) {
@@ -596,6 +596,13 @@ function listenSettingsRealtime() {
   } catch (e) {
     renderAllCategories();
   }
+
+  try {
+    onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
+      hiddenStarterIds = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
+      renderProducts();
+    }, () => {});
+  } catch (e) {}
 }
 
 function listenCatalogRealtime() {
@@ -788,7 +795,7 @@ window.openProductModal = (id) => {
   modalCard.innerHTML = `
     <div class="drawer-header">
       <div>
-        <span class="eyebrow-sm">${escapeHtml(formatCategoryLabel(p.category || "ELTRIVOX"))} • ${isOut ? "Sold Out" : `${stockCount} in stock`} • ★ ${avg}</span>
+        <span class="eyebrow-sm">${escapeHtml(formatCategoryLabel(p.category || STORE_CONFIG.brandName))} • ${isOut ? "Sold Out" : `${stockCount} in stock`} • ★ ${avg}</span>
         <h3 style="font-size:1.5rem; color:var(--text-dark);">${escapeHtml(p.name)}</h3>
       </div>
       <button type="button" class="close-btn" id="close-prod-modal">&times;</button>
@@ -812,7 +819,7 @@ window.openProductModal = (id) => {
         </div>
 
         <p style="font-size:0.86rem; color:var(--text-dark); margin:10px 0 12px; line-height:1.55;">
-          ${escapeHtml(p.description || "Curated by ELTRIVOX.")}
+          ${escapeHtml(p.description || `Crafted with care by ${STORE_CONFIG.brandName}.`)}
         </p>
 
         ${showSize ? `
