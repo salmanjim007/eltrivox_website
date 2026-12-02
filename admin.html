@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELTRIVOX — Admin Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-wrap { padding: 36px 0 72px; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; margin-top: 20px; }
+    .admin-card { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .admin-card h3 { font-size: 1.35rem; }
+    .admin-card input, .admin-card select, .admin-card textarea {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-dark);
+      font-size: 0.82rem;
+    }
+    .admin-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .admin-row {
+      background: var(--bg-elevated); padding: 10px 12px; border-radius: 8px;
+      font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;
+    }
+    .admin-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body class="dark-mode">
+  <header class="navbar">
+    <div class="nav-left">
+      <div class="brand-lockup">
+        <a href="index.html" class="brand-logo">ELTRIVOX</a>
+        <span class="brand-tagline">STORE ADMIN</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="index.html" class="btn-outline lux-btn btn-sm">View Store</a>
+    </div>
+  </header>
+
+  <main class="container admin-wrap">
+    <p class="eyebrow-dark">Management</p>
+    <h1 style="font-size:2.2rem;">ELTRIVOX Dashboard</h1>
+
+    <div class="admin-grid">
+      <!-- Add Product -->
+      <form id="add-product-form" class="smart-card admin-card">
+        <h3>Add New Product</h3>
+        <input type="text" id="prod-name" placeholder="Product Name" required />
+        <input type="text" id="prod-category" placeholder="Category slug (e.g. men-shirt, watch)" required />
+        <input type="number" id="prod-price" placeholder="Price (৳)" required />
+        <input type="number" id="prod-compare" placeholder="Compare-at Price (optional)" />
+        <input type="number" id="prod-stock" placeholder="Stock Quantity" value="15" required />
+        <input type="url" id="prod-image" placeholder="Image URL (https://...)" required />
+        <textarea id="prod-desc" rows="2" placeholder="Description"></textarea>
+        <button type="submit" class="btn-gold lux-btn full-width">Publish Product</button>
+        <p id="prod-admin-status" class="status-text"></p>
+      </form>
+
+      <!-- Post Notification -->
+      <form id="add-notif-form" class="smart-card admin-card">
+        <h3>Post Store Notification</h3>
+        <input type="text" id="notif-title" placeholder="Alert Title" required />
+        <textarea id="notif-msg" rows="3" placeholder="Notification message..." required></textarea>
+        <button type="submit" class="btn-gold lux-btn full-width">Send Alert</button>
+        <p id="notif-admin-status" class="status-text"></p>
+      </form>
+
+      <!-- Orders -->
+      <div class="smart-card admin-card">
+        <h3>Recent Orders</h3>
+        <div id="admin-orders-list" class="admin-list"><p class="muted-text">Loading orders...</p></div>
+      </div>
+
+      <!-- Inquiries -->
+      <div class="smart-card admin-card">
+        <h3>Customer Inquiries</h3>
+        <div id="admin-inquiries-list" class="admin-list"><p class="muted-text">Loading inquiries...</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, onSnapshot, updateDoc, doc, serverTimestamp, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCp5vRGTAox9pwVcHhxKWyxhcLw8uOdcfk",
+      authDomain: "eltrivox-741e7.firebaseapp.com",
+      projectId: "eltrivox-741e7",
+      storageBucket: "eltrivox-741e7.firebasestorage.app",
+      messagingSenderId: "1043314536987",
+      appId: "1:1043314536987:web:0a385f86e24a09c45efebe",
+      measurementId: "G-PR5GSX363W"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    document.getElementById("add-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("prod-admin-status");
+      try {
+        await addDoc(collection(db, "products"), {
+          name: document.getElementById("prod-name").value.trim(),
+          category: document.getElementById("prod-category").value.trim().toLowerCase(),
+          price: Number(document.getElementById("prod-price").value) || 0,
+          compareAtPrice: Number(document.getElementById("prod-compare").value) || 0,
+          stock: Number(document.getElementById("prod-stock").value) || 0,
+          sold: 0,
+          image: document.getElementById("prod-image").value.trim(),
+          description: document.getElementById("prod-desc").value.trim(),
+          reviews: [],
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        statusEl.textContent = "Product added!";
+      } catch (err) {
+        statusEl.textContent = "Error adding product.";
+      }
+    });
+
+    document.getElementById("add-notif-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById("notif-admin-status");
+      try {
+        await addDoc(collection(db, "notifications"), {
+          title: document.getElementById("notif-title").value.trim(),
+          message: document.getElementById("notif-msg").value.trim(),
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        statusEl.textContent = "Notification sent!";
+      } catch (err) {
+        statusEl.textContent = "Error sending notification.";
+      }
+    });
+
+    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+      const box = document.getElementById("admin-orders-list");
+      if (snap.empty) {
+        box.innerHTML = `<p class="muted-text">No orders yet.</p>`;
+        return;
+      }
+      box.innerHTML = snap.docs.map(d => {
+        const o = d.data();
+        return `
+          <div class="admin-row">
+            <div class="admin-row-top">
+              <strong>${o.orderCode || d.id.slice(-6)}</strong>
+              <span>৳${Number(o.total || 0).toLocaleString()}</span>
+            </div>
+            <div>${o.customerName || ""} • ${o.phone || ""}</div>
+            <div>Pay: ${o.paymentMethod || ""} (${o.trxId || ""})</div>
+            <select onchange="window.updateOrderStatus('${d.id}', this.value)">
+              ${["pending", "confirmed", "shipped", "delivered"].map(st =>
+                `<option value="${st}" ${(o.status || "pending") === st ? "selected" : ""}>${st.toUpperCase()}</option>`
+              ).join("")}
+            </select>
+          </div>
+        `;
+      }).join("");
+    });
+
+    window.updateOrderStatus = async (orderId, nextStatus) => {
+      try {
+        await updateDoc(doc(db, "orders", orderId), { status: nextStatus });
+      } catch (e) {}
+    };
+
+    onSnapshot(query(collection(db, "inquiries"), orderBy("createdAt", "desc")), (snap) => {
+      const box = document.getElementById("admin-inquiries-list");
+      if (snap.empty) {
+        box.innerHTML = `<p class="muted-text">No inquiries yet.</p>`;
+        return;
+      }
+      box.innerHTML = snap.docs.map(d => {
+        const qItem = d.data();
+        return `
+          <div class="admin-row">
+            <strong>${qItem.name || ""} (${qItem.phone || ""})</strong>
+            <p>${qItem.message || ""}</p>
+          </div>
+        `;
+      }).join("");
+    });
+  </script>
+</body>
+</html>
