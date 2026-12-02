@@ -2,34 +2,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getFirestore,
   collection,
-  getDocs,
-  onSnapshot,
-  addDoc,
   doc,
-  updateDoc,
-  arrayUnion,
-  increment,
+  getDoc,
+  addDoc,
+  onSnapshot,
   serverTimestamp,
   query,
-  orderBy,
-  where
+  orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const STORE_CONFIG = {
-  brandName: "ELTRIVOX",
-  tagline: "ELEVATE YOUR EVERYDAY.",
-  currency: "৳",
-  whatsappNumber: "8801618620876",
-  messengerUsername: "salman.jim.58",
-  heroHeadline: "Elevate Your Everyday.",
-  dhakaDeliveryCharge: 70,
-  outsideDhakaDeliveryCharge: 130,
-  paymentNumbers: {
-    bkash: "01308997331",
-    nagad: "01308997331",
-    rocket: "01824218467"
-  }
-};
 
 const firebaseConfig = {
   apiKey: "AIzaSyCp5vRGTAox9pwVcHhxKWyxhcLw8uOdcfk",
@@ -44,33 +24,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const DRESS_CATEGORIES = new Set([
-  "men-shirt",
-  "panjabi",
-  "t-shirt",
-  "long-pant",
-  "underwear",
-  "women",
-  "baby"
-]);
+const WHATSAPP_NUMBER = "8801308997331";
+const MESSENGER_URL = "https://m.me/eltrivox";
 
-const DEFAULT_CATEGORIES = [
-  "men-shirt",
-  "panjabi",
-  "t-shirt",
-  "long-pant",
-  "underwear",
-  "women",
-  "baby",
-  "lifestyle",
-  "device",
-  "mobile-accessories",
-  "laptop-accessories",
-  "leather-bag",
-  "leather-shoes",
-  "shoes",
-  "watch",
-  "cosmetics"
+const DEFAULT_EMAIL_CONFIG = {
+  email: "salmanjim044@gmail.com",
+  enabled: true
+};
+
+const DEFAULT_CATS = [
+  "all", "men-shirt", "panjabi", "t-shirt", "long-pant", "underwear",
+  "women", "baby", "lifestyle", "device", "mobile-accessories",
+  "laptop-accessories", "leather-bag", "leather-shoes", "shoes",
+  "watch", "cosmetics"
 ];
 
 const DEFAULT_OUTFIT_EDIT = {
@@ -114,193 +80,39 @@ const DEFAULT_OUTFIT_EDIT = {
 };
 
 const STARTER_PRODUCTS = [
-  {
-    id: "p1",
-    name: "Executive Poplin Men Shirt",
-    category: "men-shirt",
-    price: 1850,
-    compareAtPrice: 2200,
-    stock: 18,
-    sold: 54,
-    description: "Crisp cotton-blend tailored shirt with refined collar and clean cuffs.",
-    image: "https://users-photos.b-cdn.net/179947/media/asset/Anna%20Michell%20Portfolio%2083.jpg?width=1080",
-    reviews: [{ author: "Nabil H.", rating: 5, comment: "Sharp fit and comfortable fabric." }]
-  },
-  {
-    id: "p2",
-    name: "Royal Embroidered Panjabi",
-    category: "panjabi",
-    price: 3200,
-    compareAtPrice: 3800,
-    stock: 12,
-    sold: 78,
-    description: "Classic panjabi with subtle tonal embroidery for festive and Friday wear.",
-    image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80",
-    reviews: [{ author: "Rafiul K.", rating: 5, comment: "Great stitching and breathable weave." }]
-  },
-  {
-    id: "p3",
-    name: "Heavyweight Luxury T-Shirt",
-    category: "t-shirt",
-    price: 1150,
-    compareAtPrice: 1400,
-    stock: 25,
-    sold: 112,
-    description: "Soft combed cotton t-shirt that keeps its shape wash after wash.",
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80",
-    reviews: [{ author: "Sabbir M.", rating: 5, comment: "Thick fabric, feels premium." }]
-  },
-  {
-    id: "p4",
-    name: "Tailored Chino Long Pant",
-    category: "long-pant",
-    price: 2150,
-    compareAtPrice: 2500,
-    stock: 15,
-    sold: 46,
-    description: "Stretch-comfort long pant cut for smart daily wear and travel.",
-    image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80",
-    reviews: [{ author: "Imran D.", rating: 4, comment: "Clean taper and nice stretch." }]
-  },
-  {
-    id: "p5",
-    name: "Breathable Bamboo Trunk Underwear",
-    category: "underwear",
-    price: 750,
-    compareAtPrice: 900,
-    stock: 32,
-    sold: 89,
-    description: "Tag-free, moisture-wicking waistband trunk designed for all-day comfort.",
-    image: "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&q=80",
-    reviews: [{ author: "Tanvir H.", rating: 5, comment: "Very soft and non-irritating." }]
-  },
-  {
-    id: "p6",
-    name: "Champagne & Noir Evening Dress",
-    category: "women",
-    price: 6500,
-    compareAtPrice: 7800,
-    stock: 9,
-    sold: 63,
-    description: "Elegant women dress with fluid drape and refined gold accents.",
-    image: "https://images.splitshire.com/full/image_58bdf9.png",
-    reviews: [{ author: "Nusrat J.", rating: 5, comment: "Stunning cut and drape." }]
-  },
-  {
-    id: "p7",
-    name: "Soft Organic Baby Dress & Romper Set",
-    category: "baby",
-    price: 1650,
-    compareAtPrice: 1950,
-    stock: 20,
-    sold: 58,
-    description: "Ultra-gentle baby dress set made for delicate skin with easy snap closure.",
-    image: "https://images.unsplash.com/photo-1522771930-78848d9293e8?w=800&q=80",
-    reviews: [{ author: "Farhana M.", rating: 5, comment: "So soft for little ones!" }]
-  },
-  {
-    id: "p8",
-    name: "Tailored Women Chic Outfit",
-    category: "women",
-    price: 4450,
-    compareAtPrice: 5200,
-    stock: 14,
-    sold: 71,
-    description: "Modern structured blazer and wide-leg trouser ensemble for refined styling.",
-    image: "https://cdn.mos.cms.futurecdn.net/cGmkP8Kv59s88BVPhC8YXU.jpg",
-    reviews: [{ author: "Mahira S.", rating: 5, comment: "Effortless cut and classy look." }]
-  },
-  {
-    id: "p9",
-    name: "Smart Fitness & Call Device Watch",
-    category: "device",
-    price: 4200,
-    compareAtPrice: 4900,
-    stock: 8,
-    sold: 37,
-    description: "Sleek smart device with bright display, health tracking, and long battery life.",
-    image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&q=80",
-    reviews: [{ author: "Saif A.", rating: 4, comment: "Smooth UI and good battery backup." }]
-  },
-  {
-    id: "p10",
-    name: "MagSafe Braided Mobile Charger & Power Kit",
-    category: "mobile-accessories",
-    price: 1490,
-    compareAtPrice: 1750,
-    stock: 28,
-    sold: 84,
-    description: "Fast-charging mobile accessory bundle with reinforced cable and surge protection.",
-    image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&q=80",
-    reviews: [{ author: "Rohan M.", rating: 5, comment: "Charges quickly without heating up." }]
-  },
-  {
-    id: "p11",
-    name: "Aluminum Laptop Stand & USB-C Hub",
-    category: "laptop-accessories",
-    price: 2850,
-    compareAtPrice: 3300,
-    stock: 11,
-    sold: 49,
-    description: "Ergonomic laptop accessory elevating screen angle with multi-port connectivity.",
-    image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&q=80",
-    reviews: [{ author: "Adnan B.", rating: 5, comment: "Sturdy metal build for daily desk work." }]
-  },
-  {
-    id: "p12",
-    name: "Heritage Leather Bag",
-    category: "leather-bag",
-    price: 4900,
-    compareAtPrice: 5600,
-    stock: 0,
-    sold: 66,
-    description: "Structured leather bag with brass hardware and spacious interior compartments.",
-    image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80",
-    reviews: [{ author: "Zarin T.", rating: 5, comment: "Classic leather bag, high quality." }]
-  }
+  { id: "p1", name: "Executive Poplin Men Shirt", category: "men-shirt", price: 1850, compareAtPrice: 2200, stock: 18, sold: 54, description: "Crisp cotton-blend tailored shirt with refined collar and clean cuffs.", image: "https://users-photos.b-cdn.net/179947/media/asset/Anna%20Michell%20Portfolio%2083.jpg?width=1080" },
+  { id: "p2", name: "Royal Embroidered Panjabi", category: "panjabi", price: 3200, compareAtPrice: 3800, stock: 12, sold: 78, description: "Classic panjabi with subtle tonal embroidery for festive and Friday wear.", image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80" },
+  { id: "p3", name: "Heavyweight Luxury T-Shirt", category: "t-shirt", price: 1150, compareAtPrice: 1400, stock: 25, sold: 112, description: "Soft combed cotton t-shirt that keeps its shape wash after wash.", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80" },
+  { id: "p4", name: "Tailored Chino Long Pant", category: "long-pant", price: 2150, compareAtPrice: 2500, stock: 15, sold: 46, description: "Stretch-comfort long pant cut for smart daily wear and travel.", image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=80" },
+  { id: "p5", name: "Breathable Bamboo Trunk Underwear", category: "underwear", price: 750, compareAtPrice: 900, stock: 32, sold: 89, description: "Tag-free, moisture-wicking waistband trunk designed for all-day comfort.", image: "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&q=80" },
+  { id: "p6", name: "Champagne & Noir Evening Dress", category: "women", price: 6500, compareAtPrice: 7800, stock: 9, sold: 63, description: "Elegant women dress with fluid drape and refined gold accents.", image: "https://images.splitshire.com/full/image_58bdf9.png" },
+  { id: "p7", name: "Soft Organic Baby Dress & Romper Set", category: "baby", price: 1650, compareAtPrice: 1950, stock: 20, sold: 58, description: "Ultra-gentle baby dress set made for delicate skin with easy snap closure.", image: "https://images.unsplash.com/photo-1522771930-78848d9293e8?w=800&q=80" },
+  { id: "p8", name: "Tailored Women Chic Outfit", category: "women", price: 4450, compareAtPrice: 5200, stock: 14, sold: 71, description: "Modern structured blazer and wide-leg trouser ensemble for refined styling.", image: "https://cdn.mos.cms.futurecdn.net/cGmkP8Kv59s88BVPhC8YXU.jpg" },
+  { id: "p9", name: "Smart Fitness & Call Device Watch", category: "device", price: 4200, compareAtPrice: 4900, stock: 8, sold: 37, description: "Sleek smart device with bright display, health tracking, and long battery life.", image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&q=80" },
+  { id: "p10", name: "MagSafe Braided Mobile Charger & Power Kit", category: "mobile-accessories", price: 1490, compareAtPrice: 1750, stock: 28, sold: 84, description: "Fast-charging mobile accessory bundle with reinforced cable and surge protection.", image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&q=80" },
+  { id: "p11", name: "Aluminum Laptop Stand & USB-C Hub", category: "laptop-accessories", price: 2850, compareAtPrice: 3300, stock: 11, sold: 49, description: "Ergonomic laptop accessory elevating screen angle with multi-port connectivity.", image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&q=80" },
+  { id: "p12", name: "Heritage Leather Bag", category: "leather-bag", price: 4900, compareAtPrice: 5600, stock: 6, sold: 66, description: "Structured leather bag with brass hardware and spacious interior compartments.", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80" }
 ];
 
-const DEFAULT_NOTIFICATIONS = [
-  {
-    id: "n1",
-    title: "ELTRIVOX • Elevate Your Everyday.",
-    message: "Luxury minimalist essentials — explore men & women outfit edits, compact cards, dark/light mode, and live order tracking.",
-    time: "Today"
-  },
-  {
-    id: "n2",
-    title: "Dhaka ৳70 • Outside Dhaka ৳130",
-    message: "Pay via bKash, Nagad, or Rocket and track every step with your Order ID.",
-    time: "Notice"
-  }
-];
-
-let firestoreProducts = [];
-let storeCategories = [...DEFAULT_CATEGORIES];
-let outfitEditData = {
+let customProducts = [];
+let hiddenStarterIds = new Set();
+let extraCategories = [];
+let allOrdersCache = [];
+let notificationsCache = [];
+let outfitConfig = {
   ...DEFAULT_OUTFIT_EDIT,
   cards: DEFAULT_OUTFIT_EDIT.cards.map(c => ({ ...c }))
 };
-let hiddenStarterIds = new Set();
-let notifications = [...DEFAULT_NOTIFICATIONS];
 let activeCategory = "all";
 let searchTerm = "";
-let sortMode = "featured";
-let bag = JSON.parse(localStorage.getItem("eltrivox_bag") || "[]");
-let unreadNotifCount = Number(localStorage.getItem("eltrivox_unread_notifs") || "2");
-let currentSlide = 0;
+let sortBy = "featured";
+let bag = [];
 
-let emailNotifConfig = {
-  email: "salmanjim044@gmail.com",
-  enabled: true
-};
-
-function formatCategoryLabel(slug = "") {
-  return String(slug)
-    .split("-")
-    .filter(Boolean)
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+try {
+  const savedBag = JSON.parse(localStorage.getItem("eltrivox_bag_v1") || "[]");
+  if (Array.isArray(savedBag)) bag = savedBag;
+} catch (e) {
+  bag = [];
 }
 
 function escapeHtml(str = "") {
@@ -311,718 +123,357 @@ function escapeHtml(str = "") {
     .replaceAll('"', "&quot;");
 }
 
-function renderOutfitLookbook() {
-  const eyebrowEl = document.getElementById("outfit-eyebrow");
-  const titleEl = document.getElementById("outfit-section-title");
-  const subtitleEl = document.getElementById("outfit-section-subtitle");
-  const gridEl = document.getElementById("outfit-lookbook-grid");
-
-  if (eyebrowEl) eyebrowEl.textContent = outfitEditData.eyebrow || DEFAULT_OUTFIT_EDIT.eyebrow;
-  if (titleEl) titleEl.textContent = outfitEditData.title || DEFAULT_OUTFIT_EDIT.title;
-  if (subtitleEl) subtitleEl.textContent = outfitEditData.subtitle || DEFAULT_OUTFIT_EDIT.subtitle;
-  if (!gridEl) return;
-
-  const cards = Array.isArray(outfitEditData.cards) && outfitEditData.cards.length
-    ? outfitEditData.cards
-    : DEFAULT_OUTFIT_EDIT.cards;
-
-  gridEl.innerHTML = cards.map((card, idx) => {
-    const fallback = DEFAULT_OUTFIT_EDIT.cards[idx] || DEFAULT_OUTFIT_EDIT.cards[0];
-    const tag = card.tag || fallback.tag;
-    const title = card.title || fallback.title;
-    const description = card.description || fallback.description;
-    const buttonText = card.buttonText || fallback.buttonText;
-    const category = card.category || fallback.category || "all";
-    const image = card.image || fallback.image;
-
-    return `
-      <article class="lookbook-card smart-card anim-card" style="--delay:${idx * 60}ms;">
-        <div class="lookbook-img-wrap">
-          <img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy" />
-          <span class="lookbook-tag">${escapeHtml(tag)}</span>
-        </div>
-        <div class="lookbook-body">
-          <h3>${escapeHtml(title)}</h3>
-          <p>${escapeHtml(description)}</p>
-          <button type="button" class="btn-gold lux-btn btn-sm lookbook-cat-btn" data-cat="${escapeHtml(category)}">${escapeHtml(buttonText)}</button>
-        </div>
-      </article>
-    `;
-  }).join("");
-
-  gridEl.querySelectorAll(".lookbook-cat-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      selectCategoryAndScroll(btn.dataset.cat || "all", true);
-    });
-  });
-}
-
-window.copyOrderId = async (orderId, btnEl) => {
-  if (!orderId) return;
+function saveBag() {
   try {
-    await navigator.clipboard.writeText(orderId);
-  } catch (err) {
-    const tempInput = document.createElement("input");
-    tempInput.value = orderId;
-    document.body.appendChild(tempInput);
-    tempInput.select();
-    document.execCommand("copy");
-    document.body.removeChild(tempInput);
-  }
-
-  if (btnEl) {
-    const prevHtml = btnEl.innerHTML;
-    btnEl.innerHTML = "✓ Copied";
-    btnEl.classList.add("copied");
-    setTimeout(() => {
-      btnEl.innerHTML = prevHtml;
-      btnEl.classList.remove("copied");
-    }, 1500);
-  }
-};
-
-function selectCategoryAndScroll(cat, scroll = false) {
-  activeCategory = cat || "all";
-  renderAllCategories();
-  renderProducts();
-  if (scroll) {
-    document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
-  }
+    localStorage.setItem("eltrivox_bag_v1", JSON.stringify(bag));
+  } catch (e) {}
+  renderBagDrawer();
 }
 
-function renderAllCategories() {
-  const barEl = document.getElementById("category-bar");
-  const drawerChipsEl = document.getElementById("left-cat-chips");
-  const footerCatsEl = document.getElementById("footer-dynamic-cats");
-  const leftDrawer = document.getElementById("left-drawer");
-
-  if (barEl) {
-    const allBtn = `<button type="button" class="filter-btn ${activeCategory === "all" ? "active" : ""}" data-filter="all">All</button>`;
-    const catBtns = storeCategories.map(cat =>
-      `<button type="button" class="filter-btn ${activeCategory === cat ? "active" : ""}" data-filter="${escapeHtml(cat)}">${escapeHtml(formatCategoryLabel(cat))}</button>`
-    ).join("");
-    barEl.innerHTML = allBtn + catBtns;
-
-    barEl.querySelectorAll(".filter-btn").forEach(btn => {
-      btn.addEventListener("click", () => selectCategoryAndScroll(btn.dataset.filter, false));
-    });
-  }
-
-  if (drawerChipsEl) {
-    const allChip = `<button type="button" class="chip-btn" data-jump-cat="all">All</button>`;
-    const catChips = storeCategories.map(cat =>
-      `<button type="button" class="chip-btn" data-jump-cat="${escapeHtml(cat)}">${escapeHtml(formatCategoryLabel(cat))}</button>`
-    ).join("");
-    drawerChipsEl.innerHTML = allChip + catChips;
-
-    drawerChipsEl.querySelectorAll("[data-jump-cat]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        leftDrawer?.classList.add("hidden");
-        selectCategoryAndScroll(btn.dataset.jumpCat, true);
-      });
-    });
-  }
-
-  if (footerCatsEl) {
-    const popularSlice = storeCategories.slice(0, 6);
-    footerCatsEl.innerHTML = popularSlice.map(cat =>
-      `<a href="#collections" class="footer-cat-link" data-cat="${escapeHtml(cat)}">${escapeHtml(formatCategoryLabel(cat))}</a>`
-    ).join("");
-
-    footerCatsEl.querySelectorAll(".footer-cat-link").forEach(link => {
-      link.addEventListener("click", () => {
-        selectCategoryAndScroll(link.dataset.cat, false);
-      });
-    });
-  }
-}
-
-function initTheme() {
-  const savedTheme = localStorage.getItem("eltrivox_theme") || "dark";
-  applyTheme(savedTheme === "dark");
-}
-
-function applyTheme(isDark) {
-  document.body.classList.toggle("dark-mode", isDark);
-  localStorage.setItem("eltrivox_theme", isDark ? "dark" : "light");
-  const btn = document.getElementById("theme-toggle-btn");
-  if (btn) btn.textContent = isDark ? "☀️" : "🌙";
-}
-
-function toggleTheme() {
-  const isCurrentlyDark = document.body.classList.contains("dark-mode");
-  applyTheme(!isCurrentlyDark);
-}
-
-function isDressCategory(cat) {
-  return DRESS_CATEGORIES.has((cat || "").toLowerCase());
-}
-
-function getDeliveryCharge() {
+function getDeliveryFee() {
   const zone = document.getElementById("delivery-zone")?.value || "dhaka";
-  return zone === "outside" ? STORE_CONFIG.outsideDhakaDeliveryCharge : STORE_CONFIG.dhakaDeliveryCharge;
+  return zone === "outside" ? 130 : 70;
 }
 
-function getCombinedCatalog() {
-  const map = new Map();
-  STARTER_PRODUCTS.forEach(p => {
-    if (!hiddenStarterIds.has(p.id)) {
-      map.set(p.id, { ...p, isStarter: true });
-    }
-  });
-  firestoreProducts.forEach(p => {
-    map.set(p.id, { ...p, isStarter: false });
-  });
-  return Array.from(map.values());
+function getAllProducts() {
+  const starters = STARTER_PRODUCTS.filter(p => !hiddenStarterIds.has(p.id));
+  return [...customProducts, ...starters];
 }
 
-function getDiscountPercent(p) {
-  const price = Number(p.price) || 0;
-  const compare = Number(p.compareAtPrice) || 0;
-  if (compare > price && price > 0) {
-    return Math.round(((compare - price) / compare) * 100);
-  }
-  return 0;
-}
-
-function getAverageRating(p) {
-  const list = Array.isArray(p.reviews) ? p.reviews : [];
-  if (!list.length) return { avg: "4.9", count: 0 };
-  const sum = list.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
-  return { avg: (sum / list.length).toFixed(1), count: list.length };
-}
-
-function initBrandAndLinks() {
-  document.getElementById("page-title").textContent = `${STORE_CONFIG.brandName} — ${STORE_CONFIG.tagline}`;
-  document.getElementById("brand-name-header").textContent = STORE_CONFIG.brandName;
-  document.getElementById("brand-tagline-header").textContent = STORE_CONFIG.tagline;
-  document.getElementById("brand-name-footer").textContent = STORE_CONFIG.brandName;
-  document.getElementById("hero-headline").textContent = STORE_CONFIG.heroHeadline;
-  document.getElementById("year-now").textContent = new Date().getFullYear();
-
-  document.getElementById("pay-bkash-display").textContent = STORE_CONFIG.paymentNumbers.bkash;
-  document.getElementById("pay-nagad-display").textContent = STORE_CONFIG.paymentNumbers.nagad;
-  document.getElementById("pay-rocket-display").textContent = STORE_CONFIG.paymentNumbers.rocket;
-
-  const waUrl = `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(`Hello ${STORE_CONFIG.brandName}, I would like to inquire about a product.`)}`;
-  const msgUrl = `https://m.me/${STORE_CONFIG.messengerUsername}`;
-
-  ["wa-direct-link", "footer-wa", "floating-wa", "slide-wa-btn"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.href = waUrl;
-  });
-  ["msg-direct-link", "footer-msg"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.href = msgUrl;
-  });
-}
-
-function initSlideshow() {
-  const track = document.getElementById("slides-track");
-  const dotsWrap = document.getElementById("slide-dots");
-  const total = track.children.length;
-
-  dotsWrap.innerHTML = Array.from({ length: total }, (_, i) =>
-    `<button type="button" class="slide-dot ${i === 0 ? "active" : ""}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`
-  ).join("");
-
-  function goToSlide(idx) {
-    currentSlide = (idx + total) % total;
-    track.style.transform = `translateX(-${currentSlide * 100}%)`;
-    dotsWrap.querySelectorAll(".slide-dot").forEach((d, i) => d.classList.toggle("active", i === currentSlide));
-  }
-
-  document.getElementById("prev-slide").onclick = () => goToSlide(currentSlide - 1);
-  document.getElementById("next-slide").onclick = () => goToSlide(currentSlide + 1);
-  dotsWrap.querySelectorAll(".slide-dot").forEach(dot => {
-    dot.onclick = () => goToSlide(Number(dot.dataset.slide));
-  });
-
-  setInterval(() => goToSlide(currentSlide + 1), 5500);
-}
-
-function initScrollAnimations() {
-  const observer = new IntersectionObserver(
-    entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.06 }
-  );
-  document.querySelectorAll(".reveal-on-scroll").forEach(el => observer.observe(el));
-}
-
-function listenSettingsRealtime() {
-  try {
-    onSnapshot(doc(db, "settings", "about"), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        if (data.title) document.getElementById("about-title").textContent = data.title;
-        if (data.body) document.getElementById("about-body").textContent = data.body;
-      }
-    });
-  } catch (e) {}
-
-  try {
-    onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
-      if (snap.exists()) {
-        const d = snap.data();
-        const mergedCards = DEFAULT_OUTFIT_EDIT.cards.map((defCard, idx) => {
-          const savedCard = Array.isArray(d.cards) ? d.cards[idx] : null;
-          return savedCard ? { ...defCard, ...savedCard } : { ...defCard };
-        });
-        outfitEditData = {
-          eyebrow: d.eyebrow || DEFAULT_OUTFIT_EDIT.eyebrow,
-          title: d.title || DEFAULT_OUTFIT_EDIT.title,
-          subtitle: d.subtitle || DEFAULT_OUTFIT_EDIT.subtitle,
-          cards: mergedCards
-        };
-        renderOutfitLookbook();
-      }
-    }, () => renderOutfitLookbook());
-  } catch (e) {
-    renderOutfitLookbook();
-  }
-
-  try {
-    onSnapshot(doc(db, "settings", "categories"), (snap) => {
-      const savedList = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
-      storeCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...savedList].filter(Boolean)));
-      if (activeCategory !== "all" && !storeCategories.includes(activeCategory)) {
-        activeCategory = "all";
-      }
-      renderAllCategories();
-      renderProducts();
-    }, () => renderAllCategories());
-  } catch (e) {
-    renderAllCategories();
-  }
-
-  try {
-    onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
-      hiddenStarterIds = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
-      renderProducts();
-    }, () => {});
-  } catch (e) {}
-
-  try {
-    onSnapshot(doc(db, "settings", "email_notifications"), (snap) => {
-      if (snap.exists()) {
-        const d = snap.data();
-        const savedEmail = (d.email || "").trim();
-        emailNotifConfig = {
-          email: savedEmail || "salmanjim044@gmail.com",
-          enabled: d.enabled !== false
-        };
-      }
-    }, () => {});
-  } catch (e) {}
-}
-
-function listenCatalogRealtime() {
-  try {
-    const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
-    onSnapshot(q, (snap) => {
-      firestoreProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderProducts();
-    }, () => renderProducts());
-  } catch (e) {
-    renderProducts();
-  }
-}
-
-let firstNotifSnapshot = true;
-function listenNotificationsRealtime() {
-  try {
-    const q = query(collection(db, "notifications"), orderBy("createdAt", "desc"));
-    onSnapshot(q, (snap) => {
-      if (!snap.empty) {
-        notifications = snap.docs.map(d => {
-          const data = d.data();
-          return {
-            id: d.id,
-            title: data.title || "Store Update",
-            message: data.message || "",
-            time: data.createdAt?.toDate ? data.createdAt.toDate().toLocaleDateString() : "Just now"
-          };
-        });
-        if (!firstNotifSnapshot) {
-          unreadNotifCount = Math.min(99, unreadNotifCount + 1);
-          localStorage.setItem("eltrivox_unread_notifs", String(unreadNotifCount));
-        }
-        firstNotifSnapshot = false;
-      }
-      renderNotifications();
-    }, () => renderNotifications());
-  } catch (e) {
-    renderNotifications();
-  }
-}
-
-function updateNotifBadgeUI() {
-  const badge = document.getElementById("notif-badge");
-  if (!badge) return;
-  if (unreadNotifCount > 0) {
-    badge.textContent = String(unreadNotifCount);
-    badge.classList.remove("hidden");
+function addToBag(prod, size = "") {
+  if (!prod) return;
+  const found = bag.find(item => item.id === prod.id && (item.size || "") === (size || ""));
+  if (found) {
+    found.qty += 1;
   } else {
-    badge.textContent = "0";
-    badge.classList.add("hidden");
+    bag.push({
+      id: prod.id,
+      name: prod.name,
+      price: Number(prod.price || 0),
+      size: size || "",
+      qty: 1,
+      image: prod.image || "https://images.splitshire.com/full/image_58bdf9.png"
+    });
   }
+  saveBag();
 }
 
-function renderNotifications() {
-  updateNotifBadgeUI();
-  const listEl = document.getElementById("notifications-list");
+function openBag() {
+  document.getElementById("bag-drawer")?.classList.remove("hidden");
+  renderBagDrawer();
+}
+
+function closeBag() {
+  document.getElementById("bag-drawer")?.classList.add("hidden");
+}
+
+function renderBagDrawer() {
+  const totalQty = bag.reduce((sum, i) => sum + Number(i.qty || 1), 0);
+  const badgeEl = document.getElementById("bag-count");
+  if (badgeEl) badgeEl.textContent = String(totalQty);
+
+  const subtotal = bag.reduce((sum, i) => sum + Number(i.price || 0) * Number(i.qty || 1), 0);
+  const zone = document.getElementById("delivery-zone")?.value || "dhaka";
+  const delivery = getDeliveryFee();
+  const grandTotal = subtotal + delivery;
+
+  if (document.getElementById("bag-subtotal")) document.getElementById("bag-subtotal").textContent = `৳${subtotal.toLocaleString()}`;
+  if (document.getElementById("zone-label-text")) document.getElementById("zone-label-text").textContent = zone === "outside" ? "Outside Dhaka" : "Dhaka";
+  if (document.getElementById("bag-delivery")) document.getElementById("bag-delivery").textContent = `৳${delivery}`;
+  if (document.getElementById("bag-grand-total")) document.getElementById("bag-grand-total").textContent = `৳${grandTotal.toLocaleString()}`;
+  if (document.getElementById("pay-charge-amount")) document.getElementById("pay-charge-amount").textContent = `৳${delivery}`;
+
+  const listEl = document.getElementById("bag-items");
   if (!listEl) return;
 
-  listEl.innerHTML = notifications.map(n => `
-    <div class="notif-item anim-fade-up">
-      <div class="notif-top">
-        <strong>${escapeHtml(n.title)}</strong>
-        <span class="notif-time">${escapeHtml(n.time)}</span>
+  if (!bag.length) {
+    listEl.innerHTML = `<p class="muted-text">Your shopping bag is empty.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = bag.map((item, idx) => `
+    <div class="bag-row">
+      <img src="${escapeHtml(item.image || "")}" alt="${escapeHtml(item.name)}" class="bag-thumb" />
+      <div class="bag-row-info">
+        <strong>${escapeHtml(item.name)}</strong>
+        <div class="muted-text">${item.size ? `Size: ${escapeHtml(item.size)} • ` : ""}৳${Number(item.price || 0).toLocaleString()} × ${Number(item.qty || 1)}</div>
       </div>
-      <p>${escapeHtml(n.message)}</p>
+      <div class="bag-row-actions">
+        <button type="button" class="qty-btn" data-minus="${idx}">-</button>
+        <button type="button" class="qty-btn" data-plus="${idx}">+</button>
+        <button type="button" class="close-btn" data-del="${idx}">&times;</button>
+      </div>
     </div>
   `).join("");
+
+  listEl.querySelectorAll("[data-minus]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.minus);
+      if (bag[i].qty > 1) bag[i].qty -= 1;
+      else bag.splice(i, 1);
+      saveBag();
+    });
+  });
+
+  listEl.querySelectorAll("[data-plus]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.plus);
+      bag[i].qty += 1;
+      saveBag();
+    });
+  });
+
+  listEl.querySelectorAll("[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.del);
+      bag.splice(i, 1);
+      saveBag();
+    });
+  });
 }
 
-function openNotificationsModal() {
-  unreadNotifCount = 0;
-  localStorage.setItem("eltrivox_unread_notifs", "0");
-  updateNotifBadgeUI();
-  document.getElementById("notif-modal").classList.remove("hidden");
+function renderOutfitLookbook() {
+  const grid = document.getElementById("outfit-lookbook-grid");
+  if (document.getElementById("outfit-eyebrow") && outfitConfig.eyebrow) {
+    document.getElementById("outfit-eyebrow").textContent = outfitConfig.eyebrow;
+  }
+  if (document.getElementById("outfit-section-title") && outfitConfig.title) {
+    document.getElementById("outfit-section-title").textContent = outfitConfig.title;
+  }
+  if (document.getElementById("outfit-section-subtitle") && outfitConfig.subtitle) {
+    document.getElementById("outfit-section-subtitle").textContent = outfitConfig.subtitle;
+  }
+  if (!grid) return;
+
+  const cards = Array.isArray(outfitConfig.cards) ? outfitConfig.cards : DEFAULT_OUTFIT_EDIT.cards;
+  grid.innerHTML = cards.map(c => `
+    <article class="lookbook-card smart-card">
+      <img src="${escapeHtml(c.image || "")}" alt="${escapeHtml(c.title || "")}" class="lookbook-img" loading="lazy" />
+      <div class="lookbook-body">
+        <span class="eyebrow-sm">${escapeHtml(c.tag || "")}</span>
+        <h3>${escapeHtml(c.title || "")}</h3>
+        <p class="muted-text">${escapeHtml(c.description || "")}</p>
+        <button type="button" class="btn-outline lux-btn lookbook-cat-btn" data-cat="${escapeHtml(c.category || "all")}">
+          ${escapeHtml(c.buttonText || "Shop Edit")}
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  grid.querySelectorAll("[data-cat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.cat || "all";
+      renderCategoryBar();
+      renderProducts();
+      document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+}
+
+function renderCategoryBar() {
+  const bar = document.getElementById("category-bar");
+  const leftChips = document.getElementById("left-cat-chips");
+  const footerCats = document.getElementById("footer-dynamic-cats");
+
+  const merged = Array.from(new Set([...DEFAULT_CATS, ...extraCategories]));
+
+  if (bar) {
+    bar.innerHTML = merged.map(cat => {
+      const label = cat === "all" ? "All" : cat.replaceAll("-", " ");
+      const active = activeCategory === cat;
+      return `<button type="button" class="cat-btn lux-btn ${active ? "active" : ""}" data-select-cat="${escapeHtml(cat)}">${escapeHtml(label)}</button>`;
+    }).join("");
+
+    bar.querySelectorAll("[data-select-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.selectCat || "all";
+        renderCategoryBar();
+        renderProducts();
+      });
+    });
+  }
+
+  if (leftChips) {
+    leftChips.innerHTML = merged.filter(c => c !== "all").slice(0, 12).map(cat => `
+      <button type="button" class="cat-chip" data-left-cat="${escapeHtml(cat)}">${escapeHtml(cat.replaceAll("-", " "))}</button>
+    `).join("");
+
+    leftChips.querySelectorAll("[data-left-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.leftCat || "all";
+        document.getElementById("left-drawer")?.classList.add("hidden");
+        renderCategoryBar();
+        renderProducts();
+        document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  if (footerCats) {
+    footerCats.innerHTML = merged.filter(c => c !== "all").slice(0, 6).map(cat => `
+      <a href="#collections" data-footer-cat="${escapeHtml(cat)}">${escapeHtml(cat.replaceAll("-", " "))}</a>
+    `).join("");
+
+    footerCats.querySelectorAll("[data-footer-cat]").forEach(link => {
+      link.addEventListener("click", () => {
+        activeCategory = link.dataset.footerCat || "all";
+        renderCategoryBar();
+        renderProducts();
+      });
+    });
+  }
 }
 
 function renderProducts() {
   const grid = document.getElementById("product-grid");
-  const countLabel = document.getElementById("result-count");
-  let list = getCombinedCatalog();
+  const countEl = document.getElementById("result-count");
+  if (!grid) return;
 
-  if (activeCategory !== "all") {
-    list = list.filter(p => (p.category || "").toLowerCase() === activeCategory);
+  let items = getAllProducts().filter(p => {
+    const catOk = activeCategory === "all" || p.category === activeCategory;
+    const q = searchTerm.trim().toLowerCase();
+    const searchOk = !q ||
+      String(p.name || "").toLowerCase().includes(q) ||
+      String(p.category || "").toLowerCase().includes(q) ||
+      String(p.description || "").toLowerCase().includes(q);
+    return catOk && searchOk;
+  });
+
+  if (sortBy === "price-low") items.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+  else if (sortBy === "price-high") items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+  else if (sortBy === "sold") items.sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0));
+  else if (sortBy === "stock") items.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
+  else if (sortBy === "discount") {
+    items.sort((a, b) => {
+      const discA = Math.max(0, Number(a.compareAtPrice || 0) - Number(a.price || 0));
+      const discB = Math.max(0, Number(b.compareAtPrice || 0) - Number(b.price || 0));
+      return discB - discA;
+    });
   }
 
-  if (searchTerm.trim()) {
-    const term = searchTerm.trim().toLowerCase();
-    list = list.filter(p =>
-      (p.name || "").toLowerCase().includes(term) ||
-      (p.category || "").toLowerCase().includes(term)
-    );
+  if (countEl) {
+    countEl.textContent = `Showing ${items.length} ${items.length === 1 ? "piece" : "pieces"}`;
   }
 
-  if (sortMode === "discount") {
-    list.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
-  } else if (sortMode === "sold") {
-    list.sort((a, b) => (Number(b.sold) || 0) - (Number(a.sold) || 0));
-  } else if (sortMode === "stock") {
-    list.sort((a, b) => (Number(b.stock) || 0) - (Number(a.stock) || 0));
-  } else if (sortMode === "price-low") {
-    list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-  } else if (sortMode === "price-high") {
-    list.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-  }
-
-  countLabel.textContent = `${list.length} ${list.length === 1 ? "item" : "items"}`;
-
-  if (!list.length) {
-    grid.innerHTML = `<div class="empty-state-box">
-      <p>No items match your filter.</p>
-      <button type="button" class="btn-gold lux-btn" id="reset-filter-btn">Reset Filter</button>
-    </div>`;
-    const resetBtn = document.getElementById("reset-filter-btn");
-    if (resetBtn) {
-      resetBtn.onclick = () => {
-        searchTerm = "";
-        document.getElementById("product-search").value = "";
-        document.getElementById("clear-search-btn").classList.add("hidden");
-        selectCategoryAndScroll("all", false);
-      };
-    }
+  if (!items.length) {
+    grid.innerHTML = `<p class="muted-text">No matching products found.</p>`;
     return;
   }
 
-  grid.innerHTML = list.map((p, idx) => {
-    const discount = getDiscountPercent(p);
-    const stockCount = Math.max(0, Number(p.stock ?? 0));
-    const isOut = stockCount <= 0;
-    const showSize = isDressCategory(p.category);
-    const safeImg = p.image || "https://images.splitshire.com/full/image_58bdf9.png";
-    const delayMs = Math.min(idx * 45, 360);
+  grid.innerHTML = items.map(p => {
+    const stock = Number(p.stock ?? 10);
+    const soldOut = stock <= 0;
+    const price = Number(p.price || 0);
+    const oldPrice = Number(p.compareAtPrice || 0);
 
     return `
-      <article class="product-card smart-product-card anim-card" style="--delay:${delayMs}ms;">
-        <div class="img-stage compact-stage" onclick="window.openProductModal('${p.id}')">
-          <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-          ${discount > 0 ? `<span class="discount-badge">-${discount}%</span>` : ""}
-          ${isOut ? `<span class="stock-out-badge">Sold Out</span>` : ""}
-        </div>
-
-        <div class="product-info compact-info">
-          <div class="compact-top">
-            <span class="product-cat">${escapeHtml(formatCategoryLabel(p.category || "lifestyle"))}</span>
-            <h3 class="product-title compact-title" onclick="window.openProductModal('${p.id}')">${escapeHtml(p.name)}</h3>
-            <div class="price-line compact-price">
-              <span class="product-price">${STORE_CONFIG.currency}${Number(p.price || 0).toLocaleString()}</span>
-              ${Number(p.compareAtPrice) > Number(p.price)
-                ? `<span class="old-price">${STORE_CONFIG.currency}${Number(p.compareAtPrice).toLocaleString()}</span>`
-                : ""}
-            </div>
+      <article class="product-card smart-card">
+        <img class="product-thumb" src="${escapeHtml(p.image || "https://images.splitshire.com/full/image_58bdf9.png")}" alt="${escapeHtml(p.name)}" loading="lazy" />
+        <div class="product-info">
+          <span class="product-cat">${escapeHtml((p.category || "").replaceAll("-", " "))}</span>
+          <h3 class="product-name">${escapeHtml(p.name)}</h3>
+          <div class="product-pricing">
+            <strong>৳${price.toLocaleString()}</strong>
+            ${oldPrice > price ? `<span class="old-price">৳${oldPrice.toLocaleString()}</span>` : ""}
           </div>
-
-          <div class="compact-bottom">
-            ${showSize ? `
-              <select id="size-${p.id}" class="size-select compact-size" aria-label="Select size" ${isOut ? "disabled" : ""}>
-                <option value="S">S</option>
-                <option value="M" selected>M</option>
-                <option value="L">L</option>
-                <option value="XL">XL</option>
-              </select>
-            ` : ""}
-
-            <div class="card-cta-row compact-cta">
-              <button type="button" class="btn-gold lux-btn btn-sm" onclick="window.addToBag('${p.id}')" ${isOut ? "disabled" : ""}>
-                ${isOut ? "Sold Out" : "Add"}
-              </button>
-              <button type="button" class="btn-ghost-sm lux-btn" onclick="window.openProductModal('${p.id}')">More</button>
-            </div>
+          <div class="product-stock">${soldOut ? "Out of stock" : `${stock} in stock`}</div>
+          <div class="product-card-btns">
+            <button type="button" class="btn-gold lux-btn add-bag-btn" data-add-prod="${escapeHtml(p.id)}" ${soldOut ? "disabled" : ""}>
+              ${soldOut ? "Sold Out" : "Add to Bag"}
+            </button>
+            <button type="button" class="btn-outline lux-btn view-prod-btn" data-view-prod="${escapeHtml(p.id)}">Details</button>
           </div>
         </div>
       </article>
     `;
   }).join("");
+
+  grid.querySelectorAll("[data-add-prod]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const prod = getAllProducts().find(x => x.id === btn.dataset.addProd);
+      if (!prod) return;
+      addToBag(prod);
+      openBag();
+    });
+  });
+
+  grid.querySelectorAll("[data-view-prod]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const prod = getAllProducts().find(x => x.id === btn.dataset.viewProd);
+      if (!prod) return;
+      openProductModal(prod);
+    });
+  });
 }
 
-window.openProductModal = (id) => {
-  const p = getCombinedCatalog().find(item => item.id === id);
-  if (!p) return;
+function openProductModal(prod) {
+  const modal = document.getElementById("product-modal");
+  const box = document.getElementById("product-modal-content");
+  if (!modal || !box) return;
 
-  const discount = getDiscountPercent(p);
-  const stockCount = Math.max(0, Number(p.stock ?? 0));
-  const isOut = stockCount <= 0;
-  const { avg, count } = getAverageRating(p);
-  const reviews = Array.isArray(p.reviews) ? p.reviews : [];
-  const showSize = isDressCategory(p.category);
-  const safeImg = p.image || "https://images.splitshire.com/full/image_58bdf9.png";
-
-  const modalCard = document.getElementById("product-modal-content");
-  modalCard.innerHTML = `
+  box.innerHTML = `
     <div class="drawer-header">
       <div>
-        <span class="eyebrow-sm">${escapeHtml(formatCategoryLabel(p.category || STORE_CONFIG.brandName))} • ${isOut ? "Sold Out" : `${stockCount} in stock`} • ★ ${avg}</span>
-        <h3 style="font-size:1.5rem; color:var(--text-dark);">${escapeHtml(p.name)}</h3>
+        <span class="eyebrow-sm">${escapeHtml((prod.category || "").replaceAll("-", " "))}</span>
+        <h3>${escapeHtml(prod.name)}</h3>
       </div>
       <button type="button" class="close-btn" id="close-prod-modal">&times;</button>
     </div>
-
-    <div class="modal-product-grid">
+    <div class="modal-prod-body">
+      <img src="${escapeHtml(prod.image || "")}" alt="${escapeHtml(prod.name)}" class="modal-prod-img" />
       <div>
-        <div class="zoom-box">
-          <img id="modal-zoom-img" src="${escapeHtml(safeImg)}" alt="${escapeHtml(p.name)}" />
-        </div>
-        <p style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Tap image to zoom</p>
-      </div>
-
-      <div>
-        <div class="price-line">
-          <strong style="font-size:1.25rem; color:var(--text-dark);">${STORE_CONFIG.currency}${Number(p.price || 0).toLocaleString()}</strong>
-          ${Number(p.compareAtPrice) > Number(p.price)
-            ? `<span class="old-price">${STORE_CONFIG.currency}${Number(p.compareAtPrice).toLocaleString()}</span>`
-            : ""}
-          ${discount > 0 ? `<span class="discount-badge" style="position:static;">-${discount}%</span>` : ""}
-        </div>
-
-        <p style="font-size:0.86rem; color:var(--text-dark); margin:10px 0 12px; line-height:1.55;">
-          ${escapeHtml(p.description || `Crafted with care by ${STORE_CONFIG.brandName}.`)}
-        </p>
-
-        ${showSize ? `
-          <select id="modal-size-select" class="size-select" ${isOut ? "disabled" : ""}>
-            <option value="S">Size: S</option>
-            <option value="M" selected>Size: M</option>
-            <option value="L">Size: L</option>
-            <option value="XL">Size: XL</option>
-          </select>
-        ` : ""}
-
-        <button type="button" class="btn-gold lux-btn full-width" id="modal-add-bag-btn" ${isOut ? "disabled" : ""}>
-          ${isOut ? "Sold Out" : "Add to Bag"}
-        </button>
-
-        <div class="reviews-box">
-          <div class="rating-row">
-            <strong>Reviews (${count})</strong>
-          </div>
-
-          <div id="modal-reviews-list">
-            ${reviews.length
-              ? reviews.map(r => `
-                  <div class="review-entry">
-                    <strong>${escapeHtml(r.author || "Buyer")}</strong> — <span class="stars">${"★".repeat(Number(r.rating) || 5)}</span>
-                    <p style="margin-top:2px;">${escapeHtml(r.comment || "")}</p>
-                  </div>
-                `).join("")
-              : `<p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">No reviews yet.</p>`}
-          </div>
-
-          <form id="add-review-form" class="checkout-form" style="margin-top:8px;">
-            <input type="text" id="rev-author" placeholder="Your Name" required />
-            <select id="rev-rating">
-              <option value="5">5 Stars</option>
-              <option value="4">4 Stars</option>
-              <option value="3">3 Stars</option>
-            </select>
-            <input type="text" id="rev-comment" placeholder="Short review..." required />
-            <button type="submit" class="btn-emerald lux-btn full-width">Post Review</button>
-            <p id="rev-status" class="status-text"></p>
-          </form>
-        </div>
+        <p style="margin-bottom:10px;">${escapeHtml(prod.description || "")}</p>
+        <div style="margin-bottom:10px;"><strong>Price:</strong> ৳${Number(prod.price || 0).toLocaleString()}</div>
+        <label for="modal-size-select" class="zone-label">Select Size (Optional)</label>
+        <select id="modal-size-select" class="size-select">
+          <option value="">Standard / Free Size</option>
+          <option value="S">S</option>
+          <option value="M">M</option>
+          <option value="L">L</option>
+          <option value="XL">XL</option>
+        </select>
+        <button type="button" class="btn-gold lux-btn full-width" id="modal-add-btn">Add to Bag</button>
       </div>
     </div>
   `;
 
-  document.getElementById("product-modal").classList.remove("hidden");
-  document.getElementById("close-prod-modal").onclick = () => document.getElementById("product-modal").classList.add("hidden");
-
-  const zoomImg = document.getElementById("modal-zoom-img");
-  zoomImg.onclick = () => zoomImg.classList.toggle("zoomed");
-
-  document.getElementById("modal-add-bag-btn").onclick = () => {
-    if (isOut) return;
-    const chosenSize = showSize ? document.getElementById("modal-size-select").value : null;
-    addItemToBag(p, chosenSize);
-    document.getElementById("product-modal").classList.add("hidden");
-    document.getElementById("bag-drawer").classList.remove("hidden");
-  };
-
-  document.getElementById("add-review-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const author = document.getElementById("rev-author").value.trim();
-    const rating = Number(document.getElementById("rev-rating").value) || 5;
-    const comment = document.getElementById("rev-comment").value.trim();
-    const statusEl = document.getElementById("rev-status");
-
-    if (!author || !comment) return;
-    const newReview = { author, rating, comment };
-
-    if (!p.isStarter) {
-      try {
-        await updateDoc(doc(db, "products", p.id), { reviews: arrayUnion(newReview) });
-      } catch (err) {}
-    } else {
-      p.reviews = [...(p.reviews || []), newReview];
-    }
-
-    document.getElementById("modal-reviews-list").innerHTML += `
-      <div class="review-entry">
-        <strong>${escapeHtml(author)}</strong> — <span class="stars">${"★".repeat(rating)}</span>
-        <p style="margin-top:2px;">${escapeHtml(comment)}</p>
-      </div>
-    `;
-    e.target.reset();
-    statusEl.textContent = "Review posted!";
-  };
-};
-
-function addItemToBag(p, size) {
-  const key = `${p.id}__${size || "STD"}`;
-  const existing = bag.find(item => item.key === key);
-  const stockLimit = Math.max(1, Number(p.stock ?? 20));
-  if (existing) {
-    if (existing.qty < stockLimit) existing.qty += 1;
-  } else {
-    bag.push({
-      key,
-      id: p.id,
-      name: p.name,
-      price: Number(p.price) || 0,
-      size: size || null,
-      image: p.image || "",
-      qty: 1,
-      maxStock: stockLimit,
-      isStarter: Boolean(p.isStarter)
-    });
-  }
-  saveBag();
-  renderBag();
+  modal.classList.remove("hidden");
+  document.getElementById("close-prod-modal")?.addEventListener("click", () => modal.classList.add("hidden"));
+  document.getElementById("modal-add-btn")?.addEventListener("click", () => {
+    const sz = document.getElementById("modal-size-select")?.value || "";
+    addToBag(prod, sz);
+    modal.classList.add("hidden");
+    openBag();
+  });
 }
 
-window.addToBag = (id) => {
-  const p = getCombinedCatalog().find(item => item.id === id);
-  if (!p) return;
-  const stockCount = Math.max(0, Number(p.stock ?? 0));
-  if (stockCount <= 0) return;
-  const sizeSelect = document.getElementById(`size-${id}`);
-  const chosenSize = isDressCategory(p.category) ? (sizeSelect ? sizeSelect.value : "M") : null;
-  addItemToBag(p, chosenSize);
-  document.getElementById("bag-drawer").classList.remove("hidden");
-};
-
-window.changeQty = (key, delta) => {
-  const item = bag.find(i => i.key === key);
-  if (!item) return;
-  item.qty += delta;
-  if (item.qty <= 0) {
-    bag = bag.filter(i => i.key !== key);
+async function getEmailSettings() {
+  try {
+    const snap = await getDoc(doc(db, "settings", "email_notifications"));
+    if (!snap.exists()) return { ...DEFAULT_EMAIL_CONFIG };
+    const d = snap.data() || {};
+    return {
+      email: (d.email || DEFAULT_EMAIL_CONFIG.email).trim(),
+      enabled: d.enabled !== false
+    };
+  } catch (e) {
+    return { ...DEFAULT_EMAIL_CONFIG };
   }
-  saveBag();
-  renderBag();
-};
-
-function saveBag() {
-  localStorage.setItem("eltrivox_bag", JSON.stringify(bag));
-  const totalQty = bag.reduce((sum, i) => sum + i.qty, 0);
-  document.getElementById("bag-count").textContent = String(totalQty);
 }
 
-function renderBag() {
-  const listEl = document.getElementById("bag-items");
-  const zone = document.getElementById("delivery-zone")?.value || "dhaka";
-  const delivery = getDeliveryCharge();
-
-  document.getElementById("zone-label-text").textContent = zone === "outside" ? "Outside Dhaka" : "Dhaka";
-  document.getElementById("bag-delivery").textContent = `${STORE_CONFIG.currency}${delivery}`;
-  document.getElementById("pay-charge-amount").textContent = `${STORE_CONFIG.currency}${delivery}`;
-
-  if (!bag.length) {
-    listEl.innerHTML = `<p class="empty-bag-msg">Your shopping bag is empty.</p>`;
-    document.getElementById("bag-subtotal").textContent = `${STORE_CONFIG.currency}0`;
-    document.getElementById("bag-grand-total").textContent = `${STORE_CONFIG.currency}${delivery}`;
-    return;
-  }
-
-  listEl.innerHTML = bag.map(item => `
-    <div class="bag-item">
-      <div class="bag-item-left">
-        <img class="bag-thumb" src="${escapeHtml(item.image || "")}" alt="${escapeHtml(item.name)}" />
-        <div class="bag-item-meta">
-          <strong>${escapeHtml(item.name)}</strong>
-          <span style="font-size:0.74rem; color:var(--text-muted);">${item.size ? `Size: ${item.size} • ` : ""}${STORE_CONFIG.currency}${item.price.toLocaleString()}</span>
-        </div>
-      </div>
-      <div class="qty-controls">
-        <button type="button" class="qty-btn" onclick="window.changeQty('${item.key}', -1)">-</button>
-        <span>${item.qty}</span>
-        <button type="button" class="qty-btn" onclick="window.changeQty('${item.key}', 1)">+</button>
-      </div>
-    </div>
-  `).join("");
-
-  const subtotal = bag.reduce((sum, i) => sum + i.price * i.qty, 0);
-  document.getElementById("bag-subtotal").textContent = `${STORE_CONFIG.currency}${subtotal.toLocaleString()}`;
-  document.getElementById("bag-grand-total").textContent = `${STORE_CONFIG.currency}${(subtotal + delivery).toLocaleString()}`;
+function getOrderDetailsLink(orderDocId, orderCode) {
+  const u = new URL("admin.html", window.location.href);
+  if (orderDocId) u.searchParams.set("orderId", orderDocId);
+  if (orderCode) u.searchParams.set("code", orderCode);
+  return u.toString();
 }
 
-async function sendAdminEmailNotification(subject, detailsObj) {
-  const targetEmail = (emailNotifConfig.email || "salmanjim044@gmail.com").trim();
-  if (!emailNotifConfig.enabled || !targetEmail) return;
+async function sendAdminEmail({ subject, fields }) {
+  const cfg = await getEmailSettings();
+  if (!cfg.enabled || !cfg.email) return { sent: false };
 
   try {
-    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
+    const resp = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(cfg.email)}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1032,252 +483,405 @@ async function sendAdminEmailNotification(subject, detailsObj) {
         _subject: subject,
         _template: "table",
         _captcha: "false",
-        ...detailsObj
+        ...fields
       })
     });
-    if (!res.ok) {
-      console.warn("FormSubmit response status:", res.status);
-    }
+    return { sent: resp.ok };
   } catch (err) {
-    console.warn("Email notification failed:", err);
+    console.error("Email send error:", err);
+    return { sent: false };
   }
 }
 
-document.getElementById("checkout-form").addEventListener("submit", async (e) => {
+document.getElementById("checkout-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const form = e.currentTarget;
+  const btn = form.querySelector("button[type='submit']");
   const statusEl = document.getElementById("order-status");
   const receiptEl = document.getElementById("last-order-receipt");
 
+  const setOrderStatus = (msg, isError = false) => {
+    if (statusEl) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? "#E05252" : "var(--gold)";
+    }
+  };
+
   if (!bag.length) {
-    statusEl.textContent = "Add at least one item to your bag.";
+    setOrderStatus("Your bag is empty. Add at least one item first.", true);
     return;
   }
 
-  const delivery = getDeliveryCharge();
-  const subtotal = bag.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const total = subtotal + delivery;
-  const orderCode = `ELX-${Date.now().toString().slice(-6)}`;
-
-  const payload = {
-    orderCode,
-    customerName: document.getElementById("cust-name").value.trim(),
-    phone: document.getElementById("cust-phone").value.trim(),
-    address: document.getElementById("cust-address").value.trim(),
-    paymentMethod: document.getElementById("payment-method").value,
-    senderNumber: document.getElementById("sender-number").value.trim(),
-    trxId: document.getElementById("trx-id").value.trim(),
-    items: bag.map(({ id, name, price, qty, size, image }) => ({ id, name, price, qty, size, image })),
-    subtotal,
-    deliveryCharge: delivery,
-    total,
-    status: "pending",
-    createdAt: serverTimestamp()
-  };
-
-  const itemsSummary = bag
-    .map(i => `${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty} = ${STORE_CONFIG.currency}${(i.price * i.qty).toLocaleString()}`)
-    .join(" | ");
-
-  statusEl.textContent = "Confirming order...";
+  if (btn?.dataset.busy === "true") return;
+  if (btn) {
+    btn.dataset.busy = "true";
+    btn.disabled = true;
+    btn.dataset.orig = btn.textContent;
+    btn.textContent = "Confirming...";
+  }
+  setOrderStatus("Confirming your order...");
 
   try {
-    await addDoc(collection(db, "orders"), payload);
+    const customerName = document.getElementById("cust-name")?.value.trim() || "";
+    const phone = document.getElementById("cust-phone")?.value.trim() || "";
+    const address = document.getElementById("cust-address")?.value.trim() || "";
+    const paymentMethod = document.getElementById("payment-method")?.value || "bKash Send Money";
+    const senderNumber = document.getElementById("sender-number")?.value.trim() || "";
+    const trxId = document.getElementById("trx-id")?.value.trim() || "";
+    const deliveryZone = document.getElementById("delivery-zone")?.value || "dhaka";
 
-    await sendAdminEmailNotification(`New ${STORE_CONFIG.brandName} Order: ${orderCode}`, {
-      Order_ID: orderCode,
-      Customer_Name: payload.customerName,
-      Phone: payload.phone,
-      Address: payload.address,
-      Items: itemsSummary,
-      Subtotal: `${STORE_CONFIG.currency}${subtotal.toLocaleString()}`,
-      Delivery_Charge: `${STORE_CONFIG.currency}${delivery.toLocaleString()}`,
-      Total_Payable: `${STORE_CONFIG.currency}${total.toLocaleString()}`,
-      Payment_Method: payload.paymentMethod,
-      Sender_Number: payload.senderNumber,
-      TrxID: payload.trxId
+    const subtotal = bag.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+    const deliveryCharge = deliveryZone === "outside" ? 130 : 70;
+    const total = subtotal + deliveryCharge;
+    const orderCode = `ELX-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    const orderDoc = await addDoc(collection(db, "orders"), {
+      orderCode,
+      customerName,
+      phone,
+      address,
+      deliveryZone,
+      deliveryCharge,
+      paymentMethod,
+      senderNumber,
+      trxId,
+      items: bag.map(i => ({ ...i })),
+      subtotal,
+      total,
+      status: "pending",
+      createdAt: serverTimestamp()
     });
 
-    for (const item of bag) {
-      if (!item.isStarter && item.id) {
-        try {
-          await updateDoc(doc(db, "products", item.id), {
-            stock: increment(-item.qty),
-            sold: increment(item.qty)
-          });
-        } catch (err) {}
+    const detailsLink = getOrderDetailsLink(orderDoc.id, orderCode);
+
+    await addDoc(collection(db, "notifications"), {
+      title: `New Order #${orderCode}`,
+      message: `${customerName} (${phone}) • Total: ৳${total.toLocaleString()}`,
+      orderId: orderDoc.id,
+      orderCode,
+      accepted: false,
+      createdAt: serverTimestamp()
+    });
+
+    const itemsSummary = bag
+      .map(i => `${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty} = ৳${(Number(i.price || 0) * Number(i.qty || 1)).toLocaleString()}`)
+      .join(" | ");
+
+    const emailRes = await sendAdminEmail({
+      subject: `ELTRIVOX Order Confirmed #${orderCode} — ৳${total.toLocaleString()}`,
+      fields: {
+        Order_ID: orderCode,
+        Customer_Name: customerName,
+        Phone: phone,
+        Address: address,
+        Delivery_Zone: deliveryZone === "outside" ? "Outside Dhaka (৳130)" : "Inside Dhaka (৳70)",
+        Payment_Method: paymentMethod,
+        Sender_Number: senderNumber,
+        TrxID: trxId,
+        Items: itemsSummary,
+        Total_Payable: `৳${total.toLocaleString()}`,
+        Order_Details_Link: detailsLink
       }
-    }
+    });
 
     bag = [];
     saveBag();
-    renderBag();
-    e.target.reset();
-    statusEl.textContent = "Order confirmed!";
-    receiptEl.classList.remove("hidden");
-    receiptEl.innerHTML = `
-      <strong>Order ID:</strong> ${escapeHtml(orderCode)}<br />
-      <strong>Total:</strong> ${STORE_CONFIG.currency}${total.toLocaleString()}<br />
-      Save your Order ID to track delivery status.
-    `;
-  } catch (err) {
-    statusEl.textContent = "Could not place order. Check Firestore rules.";
-  }
-});
+    form.reset();
 
-document.getElementById("wa-order-btn").addEventListener("click", () => {
-  const name = document.getElementById("cust-name").value.trim() || "Customer";
-  const phone = document.getElementById("cust-phone").value.trim() || "";
-  const lines = bag.map(i => `• ${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty}`).join("\n");
-  const msg = `Hello ${STORE_CONFIG.brandName}, I want to order:\n${lines}\nName: ${name}\nPhone: ${phone}`;
-  window.open(`https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
-});
-
-document.getElementById("track-order-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const qVal = document.getElementById("track-query").value.trim();
-  const resEl = document.getElementById("track-result");
-  resEl.classList.remove("hidden");
-  resEl.innerHTML = `<p class="muted-text">Searching...</p>`;
-
-  try {
-    const byCode = await getDocs(query(collection(db, "orders"), where("orderCode", "==", qVal.toUpperCase())));
-    const byPhone = byCode.empty
-      ? await getDocs(query(collection(db, "orders"), where("phone", "==", qVal)))
-      : byCode;
-
-    if (byPhone.empty) {
-      resEl.innerHTML = `<p class="muted-text">No order found matching "${escapeHtml(qVal)}".</p>`;
-      return;
+    if (receiptEl) {
+      receiptEl.classList.remove("hidden");
+      receiptEl.innerHTML = `
+        <strong>Order Confirmed!</strong><br />
+        Order ID: <strong>${escapeHtml(orderCode)}</strong><br />
+        Total Payable: <strong>৳${total.toLocaleString()}</strong>
+      `;
     }
 
-    const data = byPhone.docs[0].data();
-    const status = (data.status || "pending").toLowerCase();
-    const steps = ["Pending", "Confirmed", "Shipped", "Delivered"];
-    const stepIndex = status === "delivered" ? 3 : status === "shipped" ? 2 : status === "confirmed" ? 1 : 0;
-
-    resEl.innerHTML = `
-      <div class="track-summary-head">
-        <div class="order-id-chip-row">
-          <span class="order-id-text">${escapeHtml(data.orderCode || byPhone.docs[0].id.slice(-6).toUpperCase())}</span>
-          <button type="button" class="copy-id-btn" onclick="window.copyOrderId('${escapeHtml(data.orderCode || "")}', this)">Copy</button>
-        </div>
-        <span class="status-pill">${escapeHtml(status.toUpperCase())}</span>
-      </div>
-      <p style="font-size:0.84rem; margin-top:8px;">
-        Customer: <strong>${escapeHtml(data.customerName || "")}</strong> • Total: <strong>${STORE_CONFIG.currency}${Number(data.total || 0).toLocaleString()}</strong>
-      </p>
-      <div class="step-track-container">
-        ${steps.map((label, i) => `
-          <div class="track-step ${i <= stepIndex ? "completed" : ""}">
-            <span class="track-step-num">${i + 1}</span>
-            <span class="track-step-label">${label}</span>
-          </div>
-        `).join("")}
-      </div>
-    `;
+    setOrderStatus(
+      emailRes.sent
+        ? `Order Confirmed! #${orderCode} saved & email sent.`
+        : `Order Confirmed! #${orderCode} saved successfully.`
+    );
   } catch (err) {
-    resEl.innerHTML = `<p class="muted-text">Unable to look up order right now.</p>`;
+    console.error("Order submit error:", err);
+    setOrderStatus("Could not confirm order. Please try again.", true);
+  } finally {
+    if (btn) {
+      btn.dataset.busy = "false";
+      btn.disabled = false;
+      btn.textContent = btn.dataset.orig || "Confirm Order Request";
+    }
   }
 });
 
-document.getElementById("inquiry-form").addEventListener("submit", async (e) => {
+document.getElementById("inquiry-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const form = e.currentTarget;
+  const btn = form.querySelector("button[type='submit']");
   const statusEl = document.getElementById("inq-status");
-  const name = document.getElementById("inq-name").value.trim();
-  const phone = document.getElementById("inq-phone").value.trim();
-  const message = document.getElementById("inq-message").value.trim();
 
-  if (!name || !phone || !message) return;
+  const setInqStatus = (msg, isErr = false) => {
+    if (statusEl) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isErr ? "#E05252" : "var(--gold)";
+    }
+  };
 
-  statusEl.textContent = "Sending...";
+  if (btn?.dataset.busy === "true") return;
+  if (btn) {
+    btn.dataset.busy = "true";
+    btn.disabled = true;
+    btn.dataset.orig = btn.textContent;
+    btn.textContent = "Sending...";
+  }
+  setInqStatus("Sending inquiry...");
 
   try {
-    await addDoc(collection(db, "inquiries"), {
-      name,
-      phone,
-      message,
+    const name = document.getElementById("inq-name")?.value.trim() || "";
+    const phone = document.getElementById("inq-phone")?.value.trim() || "";
+    const message = document.getElementById("inq-message")?.value.trim() || "";
+
+    await addDoc(collection(db, "notifications"), {
+      title: `Inquiry: ${name || "Customer"}`,
+      message: `${phone ? `[${phone}] ` : ""}${message}`,
+      accepted: false,
       createdAt: serverTimestamp()
     });
+
+    const emailRes = await sendAdminEmail({
+      subject: `ELTRIVOX New Inquiry — ${name || "Customer"}`,
+      fields: {
+        Name: name || "N/A",
+        Phone: phone || "N/A",
+        Message: message || "N/A",
+        Admin_Dashboard_Link: new URL("admin.html", window.location.href).toString()
+      }
+    });
+
+    form.reset();
+    setInqStatus(
+      emailRes.sent
+        ? "Inquiry Sent! We received your message."
+        : "Inquiry Sent! Thank you for contacting us."
+    );
   } catch (err) {
-    console.warn("Firestore inquiry save failed:", err);
+    console.error("Inquiry error:", err);
+    setInqStatus("Failed to send inquiry. Please try again.", true);
+  } finally {
+    if (btn) {
+      btn.dataset.busy = "false";
+      btn.disabled = false;
+      btn.textContent = btn.dataset.orig || "Send Inquiry";
+    }
   }
-
-  await sendAdminEmailNotification(`New ${STORE_CONFIG.brandName} Inquiry from ${name}`, {
-    Name: name,
-    Phone: phone,
-    Message: message
-  });
-
-  e.target.reset();
-  statusEl.textContent = "Inquiry sent!";
 });
 
-function bindUiEvents() {
-  document.getElementById("delivery-zone").addEventListener("change", renderBag);
-  document.getElementById("open-bag-btn").addEventListener("click", () => {
-    renderBag();
-    document.getElementById("bag-drawer").classList.remove("hidden");
+document.getElementById("track-order-form")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const qVal = (document.getElementById("track-query")?.value || "").trim().toLowerCase();
+  const resBox = document.getElementById("track-result");
+  if (!resBox) return;
+
+  const found = allOrdersCache.find(o =>
+    String(o.orderCode || "").toLowerCase() === qVal ||
+    String(o.phone || "").toLowerCase() === qVal
+  );
+
+  resBox.classList.remove("hidden");
+  if (!found) {
+    resBox.innerHTML = `<p class="muted-text">No order found for "<strong>${escapeHtml(qVal)}</strong>".</p>`;
+    return;
+  }
+
+  resBox.innerHTML = `
+    <div><strong>Order ID:</strong> ${escapeHtml(found.orderCode || "")}</div>
+    <div><strong>Customer:</strong> ${escapeHtml(found.customerName || "")}</div>
+    <div><strong>Status:</strong> <span class="status-badge">${escapeHtml(String(found.status || "pending").toUpperCase())}</span></div>
+    <div><strong>Total:</strong> ৳${Number(found.total || 0).toLocaleString()}</div>
+  `;
+});
+
+function initNavigationAndUI() {
+  const yearNow = document.getElementById("year-now");
+  const footerYear = document.getElementById("footer-year");
+  if (yearNow) yearNow.textContent = String(new Date().getFullYear());
+  if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+
+  const waUrl = `https://wa.me/${WHATSAPP_NUMBER}`;
+  ["slide-wa-btn", "wa-direct-link", "footer-wa", "floating-wa"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = waUrl;
   });
-  document.getElementById("close-bag-btn").addEventListener("click", () => {
-    document.getElementById("bag-drawer").classList.add("hidden");
-  });
-  document.getElementById("footer-open-bag").addEventListener("click", () => {
-    renderBag();
-    document.getElementById("bag-drawer").classList.remove("hidden");
+  ["msg-direct-link", "footer-msg"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.href = MESSENGER_URL;
   });
 
-  ["open-notif-btn", "nav-notif-btn", "menu-open-notif", "footer-open-notif"].forEach(id => {
-    document.getElementById(id)?.addEventListener("click", openNotificationsModal);
-  });
-  document.getElementById("close-notif-btn").addEventListener("click", () => {
-    document.getElementById("notif-modal").classList.add("hidden");
-  });
-
-  ["theme-toggle-btn", "drawer-theme-btn", "footer-theme-btn"].forEach(id => {
-    document.getElementById(id)?.addEventListener("click", toggleTheme);
+  document.getElementById("wa-order-btn")?.addEventListener("click", () => {
+    const subtotal = bag.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+    const total = subtotal + getDeliveryFee();
+    const text = encodeURIComponent(`Hello ELTRIVOX, I want to place an order. Total: ৳${total}`);
+    window.open(`${waUrl}?text=${text}`, "_blank", "noopener");
   });
 
   const leftDrawer = document.getElementById("left-drawer");
-  document.getElementById("open-left-menu").addEventListener("click", () => leftDrawer.classList.remove("hidden"));
-  document.getElementById("close-left-menu").addEventListener("click", () => leftDrawer.classList.add("hidden"));
+  document.getElementById("open-left-menu")?.addEventListener("click", () => leftDrawer?.classList.remove("hidden"));
+  document.getElementById("close-left-menu")?.addEventListener("click", () => leftDrawer?.classList.add("hidden"));
   document.querySelectorAll(".close-left-trigger").forEach(el => {
-    el.addEventListener("click", () => leftDrawer.classList.add("hidden"));
+    el.addEventListener("click", () => leftDrawer?.classList.add("hidden"));
   });
 
-  const searchInput = document.getElementById("product-search");
-  const clearSearchBtn = document.getElementById("clear-search-btn");
-  searchInput.addEventListener("input", () => {
-    searchTerm = searchInput.value;
-    clearSearchBtn.classList.toggle("hidden", !searchTerm.trim());
+  document.getElementById("open-bag-btn")?.addEventListener("click", openBag);
+  document.getElementById("close-bag-btn")?.addEventListener("click", closeBag);
+  document.getElementById("footer-open-bag")?.addEventListener("click", openBag);
+  document.getElementById("delivery-zone")?.addEventListener("change", renderBagDrawer);
+
+  const notifModal = document.getElementById("notif-modal");
+  const openNotifs = () => {
+    notifModal?.classList.remove("hidden");
+    renderNotificationsList();
+  };
+  document.getElementById("open-notif-btn")?.addEventListener("click", openNotifs);
+  document.getElementById("nav-notif-btn")?.addEventListener("click", openNotifs);
+  document.getElementById("menu-open-notif")?.addEventListener("click", openNotifs);
+  document.getElementById("footer-open-notif")?.addEventListener("click", openNotifs);
+  document.getElementById("close-notif-btn")?.addEventListener("click", () => notifModal?.classList.add("hidden"));
+
+  const toggleTheme = () => document.body.classList.toggle("dark-mode");
+  document.getElementById("theme-toggle-btn")?.addEventListener("click", toggleTheme);
+  document.getElementById("drawer-theme-btn")?.addEventListener("click", toggleTheme);
+  document.getElementById("footer-theme-btn")?.addEventListener("click", toggleTheme);
+
+  const searchInp = document.getElementById("product-search");
+  const clearSearch = document.getElementById("clear-search-btn");
+  searchInp?.addEventListener("input", (e) => {
+    searchTerm = e.target.value || "";
+    clearSearch?.classList.toggle("hidden", !searchTerm);
     renderProducts();
   });
-  clearSearchBtn.addEventListener("click", () => {
-    searchInput.value = "";
+  clearSearch?.addEventListener("click", () => {
+    if (searchInp) searchInp.value = "";
     searchTerm = "";
-    clearSearchBtn.classList.add("hidden");
+    clearSearch.classList.add("hidden");
     renderProducts();
   });
 
-  document.getElementById("sort-select").addEventListener("change", (e) => {
-    sortMode = e.target.value;
+  document.getElementById("sort-select")?.addEventListener("change", (e) => {
+    sortBy = e.target.value || "featured";
     renderProducts();
   });
+
+  const slides = Array.from(document.querySelectorAll("#slides-track .slide"));
+  const dotsWrap = document.getElementById("slide-dots");
+  let slideIdx = 0;
+
+  function showSlide(i) {
+    if (!slides.length) return;
+    slideIdx = ((i % slides.length) + slides.length) % slides.length;
+    slides.forEach((s, idx) => s.classList.toggle("active", idx === slideIdx));
+    if (dotsWrap) {
+      Array.from(dotsWrap.children).forEach((d, idx) => d.classList.toggle("active", idx === slideIdx));
+    }
+  }
+
+  if (slides.length && dotsWrap) {
+    dotsWrap.innerHTML = slides.map((_, i) =>
+      `<button type="button" class="slide-dot ${i === 0 ? "active" : ""}" aria-label="Slide ${i + 1}"></button>`
+    ).join("");
+    Array.from(dotsWrap.children).forEach((dot, idx) => {
+      dot.addEventListener("click", () => showSlide(idx));
+    });
+  }
+
+  document.getElementById("prev-slide")?.addEventListener("click", () => showSlide(slideIdx - 1));
+  document.getElementById("next-slide")?.addEventListener("click", () => showSlide(slideIdx + 1));
 
   document.querySelectorAll(".slide-cat-btn").forEach(btn => {
-    btn.addEventListener("click", () => selectCategoryAndScroll(btn.dataset.cat, true));
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.cat || "all";
+      renderCategoryBar();
+      renderProducts();
+      document.getElementById("collections")?.scrollIntoView({ behavior: "smooth" });
+    });
   });
 }
 
-initTheme();
-initBrandAndLinks();
-bindUiEvents();
-initSlideshow();
-initScrollAnimations();
-renderOutfitLookbook();
-renderAllCategories();
-renderProducts();
-saveBag();
-renderBag();
-listenSettingsRealtime();
-listenCatalogRealtime();
-listenNotificationsRealtime();
+function renderNotificationsList() {
+  const list = document.getElementById("notifications-list");
+  if (!list) return;
+  if (!notificationsCache.length) {
+    list.innerHTML = `<p class="muted-text">No store notifications right now.</p>`;
+    return;
+  }
+  list.innerHTML = notificationsCache.slice(0, 15).map(n => `
+    <div class="notif-item">
+      <strong>${escapeHtml(n.title || "Update")}</strong>
+      <p class="muted-text">${escapeHtml(n.message || "")}</p>
+    </div>
+  `).join("");
+}
+
+function startListeners() {
+  renderOutfitLookbook();
+  renderCategoryBar();
+  renderProducts();
+  renderBagDrawer();
+
+  onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
+    customProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderProducts();
+  }, () => {});
+
+  onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
+    hiddenStarterIds = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
+    renderProducts();
+  }, () => {});
+
+  onSnapshot(doc(db, "settings", "categories"), (snap) => {
+    extraCategories = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+    renderCategoryBar();
+  }, () => {});
+
+  onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
+    if (!snap.exists()) return;
+    const d = snap.data() || {};
+    outfitConfig = {
+      eyebrow: d.eyebrow || DEFAULT_OUTFIT_EDIT.eyebrow,
+      title: d.title || DEFAULT_OUTFIT_EDIT.title,
+      subtitle: d.subtitle || DEFAULT_OUTFIT_EDIT.subtitle,
+      cards: DEFAULT_OUTFIT_EDIT.cards.map((defCard, idx) => {
+        const saved = Array.isArray(d.cards) ? d.cards[idx] : null;
+        return saved ? { ...defCard, ...saved } : { ...defCard };
+      })
+    };
+    renderOutfitLookbook();
+  }, () => {});
+
+  onSnapshot(doc(db, "settings", "about"), (snap) => {
+    if (!snap.exists()) return;
+    const d = snap.data() || {};
+    if (d.title && document.getElementById("about-title")) {
+      document.getElementById("about-title").textContent = d.title;
+    }
+    if (d.body && document.getElementById("about-body")) {
+      document.getElementById("about-body").textContent = d.body;
+    }
+  }, () => {});
+
+  onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+    allOrdersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }, () => {});
+
+  onSnapshot(query(collection(db, "notifications"), orderBy("createdAt", "desc")), (snap) => {
+    notificationsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const badge = document.getElementById("notif-badge");
+    if (badge) {
+      badge.textContent = String(notificationsCache.length);
+      badge.classList.toggle("hidden", notificationsCache.length === 0);
+    }
+    renderNotificationsList();
+  }, () => {});
+}
+
+initNavigationAndUI();
+startListeners();
