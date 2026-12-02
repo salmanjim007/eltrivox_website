@@ -20,7 +20,7 @@ const STORE_CONFIG = {
   tagline: "ELEVATE YOUR EVERYDAY.",
   currency: "৳",
   whatsappNumber: "8801618620876",
-  messengerUsername: "rizumohammadrussell.env",
+  messengerUsername: "salman.jim.58",
   heroHeadline: "Elevate Your Everyday.",
   dhakaDeliveryCharge: 70,
   outsideDhakaDeliveryCharge: 130,
