@@ -138,7 +138,7 @@
       gap: 10px; margin-top: 14px;
     }
     @media (min-width: 640px) {
-      .stats-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .stats-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     .stat-tile {
       background: var(--surface-soft); border: 1px solid var(--line-subtle);
@@ -452,6 +452,10 @@
             <div class="stat-val" id="cnt-today-delivered">0</div>
             <div class="stat-lbl">Today Delivered</div>
           </button>
+          <button type="button" class="stat-tile lux-btn" data-view="today-cancelled">
+            <div class="stat-val" id="cnt-today-cancelled">0</div>
+            <div class="stat-lbl">Today Cancelled</div>
+          </button>
           <button type="button" class="stat-tile lux-btn" data-view="month-all">
             <div class="stat-val" id="cnt-month-all">0</div>
             <div class="stat-lbl">Monthly Total Order</div>
@@ -459,6 +463,10 @@
           <button type="button" class="stat-tile lux-btn" data-view="month-delivered">
             <div class="stat-val" id="cnt-month-delivered">0</div>
             <div class="stat-lbl">Monthly Delivered</div>
+          </button>
+          <button type="button" class="stat-tile lux-btn" data-view="month-cancelled">
+            <div class="stat-val" id="cnt-month-cancelled">0</div>
+            <div class="stat-lbl">Monthly Cancelled</div>
           </button>
         </div>
       </section>
@@ -714,7 +722,9 @@
       ]
     };
 
-    const STARTER_ITEMS = [
+    const PERMANENTLY_REMOVED_IDS = new Set(["p11", "p12"]);
+
+    const BASE_STARTER_ITEMS = [
       { id: "p1", name: "Executive Poplin Men Shirt", category: "men-shirt", price: 1850, compareAtPrice: 2200, stock: 18, sold: 54, description: "Crisp cotton-blend tailored shirt with refined collar and clean cuffs.", image: "https://users-photos.b-cdn.net/179947/media/asset/Anna%20Michell%20Portfolio%2083.jpg?width=1080" },
       { id: "p2", name: "Royal Embroidered Panjabi", category: "panjabi", price: 3200, compareAtPrice: 3800, stock: 12, sold: 78, description: "Classic panjabi with subtle tonal embroidery for festive and Friday wear.", image: "https://img.magnific.com/free-photo/indian-man-traditional-attire-temple_23-2151996324.jpg?semt=ais_hybrid&w=740&q=80" },
       { id: "p3", name: "Heavyweight Luxury T-Shirt", category: "t-shirt", price: 1150, compareAtPrice: 1400, stock: 25, sold: 112, description: "Soft combed cotton t-shirt that keeps its shape wash after wash.", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80" },
@@ -724,18 +734,43 @@
       { id: "p7", name: "Soft Organic Baby Dress & Romper Set", category: "baby", price: 1650, compareAtPrice: 1950, stock: 20, sold: 58, description: "Ultra-gentle baby dress set made for delicate skin with easy snap closure.", image: "https://images.unsplash.com/photo-1522771930-78848d9293e8?w=800&q=80" },
       { id: "p8", name: "Tailored Women Chic Outfit", category: "women", price: 4450, compareAtPrice: 5200, stock: 14, sold: 71, description: "Modern structured blazer and wide-leg trouser ensemble for refined styling.", image: "https://cdn.mos.cms.futurecdn.net/cGmkP8Kv59s88BVPhC8YXU.jpg" },
       { id: "p9", name: "Smart Fitness & Call Device Watch", category: "device", price: 4200, compareAtPrice: 4900, stock: 8, sold: 37, description: "Sleek smart device with bright display, health tracking, and long battery life.", image: "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=800&q=80" },
-      { id: "p10", name: "MagSafe Braided Mobile Charger & Power Kit", category: "mobile-accessories", price: 1490, compareAtPrice: 1750, stock: 28, sold: 84, description: "Fast-charging mobile accessory bundle with reinforced cable and surge protection.", image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&q=80" },
-      { id: "p11", name: "Aluminum Laptop Stand & USB-C Hub", category: "laptop-accessories", price: 2850, compareAtPrice: 3300, stock: 11, sold: 49, description: "Ergonomic laptop accessory elevating screen angle with multi-port connectivity.", image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&q=80" },
-      { id: "p12", name: "Heritage Leather Bag", category: "leather-bag", price: 4900, compareAtPrice: 5600, stock: 0, sold: 66, description: "Structured leather bag with brass hardware and spacious interior compartments.", image: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80" }
+      { id: "p10", name: "MagSafe Braided Mobile Charger & Power Kit", category: "mobile-accessories", price: 1490, compareAtPrice: 1750, stock: 28, sold: 84, description: "Fast-charging mobile accessory bundle with reinforced cable and surge protection.", image: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&q=80" }
     ];
+
+    function readLocalJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function writeLocalJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    const localCatState = readLocalJson("eltrivox_cat_state", { list: [], deleted: [] });
+    const localHiddenStarters = readLocalJson("eltrivox_hidden_starters", []);
+    const localStarterOverrides = readLocalJson("eltrivox_starter_overrides", {});
 
     let allOrders = [];
     let allCustomProducts = [];
     let allNotifications = [];
-    let savedCustomCategories = [];
-    let deletedCategories = new Set();
+    let savedCustomCategories = Array.isArray(localCatState.list) ? localCatState.list : [];
+    let deletedCategories = new Set(Array.isArray(localCatState.deleted) ? localCatState.deleted : []);
     let currentCategories = [...DEFAULT_CATS];
-    let hiddenStarters = new Set();
+    let hiddenStarters = new Set([
+      ...(Array.isArray(localHiddenStarters) ? localHiddenStarters.map(String) : []),
+      ...PERMANENTLY_REMOVED_IDS
+    ]);
+    let starterOverrides = typeof localStarterOverrides === "object" && localStarterOverrides ? localStarterOverrides : {};
+    let STARTER_ITEMS = BASE_STARTER_ITEMS.map(item => ({
+      ...item,
+      ...(starterOverrides[item.id] || {})
+    }));
     let currentOutfitEdit = {
       ...DEFAULT_OUTFIT_EDIT,
       cards: DEFAULT_OUTFIT_EDIT.cards.map(c => ({ ...c }))
@@ -749,6 +784,14 @@
     let selectedNotifMonth = "";
     let notifListVisible = false;
     let uploadedProductDataUrl = "";
+    let catalogEventsBound = false;
+
+    function syncStarterItemsList() {
+      STARTER_ITEMS = BASE_STARTER_ITEMS.map(item => ({
+        ...item,
+        ...(starterOverrides[item.id] || {})
+      }));
+    }
 
     function formatDateKey(dateObj) {
       if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
@@ -816,16 +859,27 @@
       });
     }
 
+    function setPanelEnabled(panelId, willOpen) {
+      const panel = document.getElementById(panelId);
+      const btn = document.querySelector(`.btn-enable[data-enable-target="${panelId}"]`);
+      if (panel) panel.classList.toggle("hidden", !willOpen);
+      if (btn) {
+        btn.classList.toggle("is-enabled", willOpen);
+        btn.textContent = willOpen ? "Enabled" : "Enable";
+      }
+    }
+
     document.querySelectorAll(".btn-enable[data-enable-target]").forEach(btn => {
       btn.addEventListener("click", () => {
         const panel = document.getElementById(btn.dataset.enableTarget);
         if (!panel) return;
         const willOpen = panel.classList.contains("hidden");
-        panel.classList.toggle("hidden", !willOpen);
-        btn.classList.toggle("is-enabled", willOpen);
-        btn.textContent = willOpen ? "Enabled" : "Enable";
+        setPanelEnabled(btn.dataset.enableTarget, willOpen);
         if (willOpen && btn.dataset.enableTarget === "prod-panel") {
           renderCategorySelectAndChips();
+        }
+        if (willOpen && btn.dataset.enableTarget === "all-prods-panel") {
+          renderAllProductsList();
         }
       });
     });
@@ -865,7 +919,8 @@
         document.getElementById("notif-date-picker").value = selectedNotifDate;
         document.getElementById("notif-month-picker").value = selectedNotifMonth;
         document.getElementById("notif-active-date").textContent = selectedNotifDate;
-        renderCategorySelectAndChips();
+        rebuildCategoriesList();
+        renderAllProductsList();
 
         const urlOrder = new URLSearchParams(window.location.search).get("order") || "";
         if (urlOrder) {
@@ -908,7 +963,9 @@
       });
 
       onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
-        allCustomProducts = snap.docs.map(d => ({ id: d.id, ...d.data(), isStarter: false }));
+        allCustomProducts = snap.docs
+          .map(d => ({ id: d.id, ...d.data(), isStarter: false }))
+          .filter(p => !PERMANENTLY_REMOVED_IDS.has(String(p.id)));
         renderAllProductsList();
       });
 
@@ -928,16 +985,34 @@
       });
 
       onSnapshot(doc(db, "settings", "categories"), (snap) => {
-        const rawList = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
-        const rawDeleted = snap.exists() && Array.isArray(snap.data().deleted) ? snap.data().deleted : [];
+        if (!snap.exists()) return;
+        const rawList = Array.isArray(snap.data().list) ? snap.data().list : [];
+        const rawDeleted = Array.isArray(snap.data().deleted) ? snap.data().deleted : [];
         savedCustomCategories = rawList.map(c => String(c || "").trim().toLowerCase()).filter(Boolean);
         deletedCategories = new Set(rawDeleted.map(c => String(c || "").trim().toLowerCase()).filter(Boolean));
+        writeLocalJson("eltrivox_cat_state", { list: savedCustomCategories, deleted: Array.from(deletedCategories) });
         rebuildCategoriesList();
       });
 
       onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
-        hiddenStarters = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
+        if (!snap.exists()) return;
+        const ids = Array.isArray(snap.data().ids) ? snap.data().ids : [];
+        hiddenStarters = new Set([...ids.map(String), ...PERMANENTLY_REMOVED_IDS]);
+        writeLocalJson("eltrivox_hidden_starters", Array.from(hiddenStarters));
         renderAllProductsList();
+      });
+
+      onSnapshot(doc(db, "settings", "starter_overrides"), (snap) => {
+        if (!snap.exists()) return;
+        const itemsObj = snap.data().items;
+        if (itemsObj && typeof itemsObj === "object") {
+          starterOverrides = { ...starterOverrides, ...itemsObj };
+          delete starterOverrides.p11;
+          delete starterOverrides.p12;
+          writeLocalJson("eltrivox_starter_overrides", starterOverrides);
+          syncStarterItemsList();
+          renderAllProductsList();
+        }
       });
 
       onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
@@ -1019,15 +1094,19 @@
       const dateOrders = allOrders.filter(o => o.dateKey === targetDateKey);
       const datePending = dateOrders.filter(o => (o.status || "pending").toLowerCase() === "pending");
       const dateDelivered = dateOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+      const dateCancelled = dateOrders.filter(o => (o.status || "").toLowerCase() === "cancelled");
 
       const monthOrders = allOrders.filter(o => o.monthKey === targetMonthKey);
       const monthDelivered = monthOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+      const monthCancelled = monthOrders.filter(o => (o.status || "").toLowerCase() === "cancelled");
 
       document.getElementById("cnt-today-all").textContent = String(dateOrders.length);
       document.getElementById("cnt-today-pending").textContent = String(datePending.length);
       document.getElementById("cnt-today-delivered").textContent = String(dateDelivered.length);
+      document.getElementById("cnt-today-cancelled").textContent = String(dateCancelled.length);
       document.getElementById("cnt-month-all").textContent = String(monthOrders.length);
       document.getElementById("cnt-month-delivered").textContent = String(monthDelivered.length);
+      document.getElementById("cnt-month-cancelled").textContent = String(monthCancelled.length);
 
       const todayGoal = Math.max(1, Number(document.getElementById("today-target-input").value || 10));
       const monthGoal = Math.max(1, Number(document.getElementById("month-target-input").value || 200));
@@ -1087,8 +1166,10 @@
       if (view === "today-all") return allOrders.filter(o => o.dateKey === targetDateKey);
       if (view === "today-pending") return allOrders.filter(o => o.dateKey === targetDateKey && (o.status || "pending").toLowerCase() === "pending");
       if (view === "today-delivered") return allOrders.filter(o => o.dateKey === targetDateKey && (o.status || "").toLowerCase() === "delivered");
+      if (view === "today-cancelled") return allOrders.filter(o => o.dateKey === targetDateKey && (o.status || "").toLowerCase() === "cancelled");
       if (view === "month-all") return allOrders.filter(o => o.monthKey === targetMonthKey);
       if (view === "month-delivered") return allOrders.filter(o => o.monthKey === targetMonthKey && (o.status || "").toLowerCase() === "delivered");
+      if (view === "month-cancelled") return allOrders.filter(o => o.monthKey === targetMonthKey && (o.status || "").toLowerCase() === "cancelled");
       return [];
     }
 
@@ -1158,8 +1239,10 @@
         "today-all": `Orders on ${targetDateKey}`,
         "today-pending": `Pending Orders on ${targetDateKey}`,
         "today-delivered": `Delivered Orders on ${targetDateKey}`,
+        "today-cancelled": `Cancelled Orders on ${targetDateKey}`,
         "month-all": `Orders in ${targetMonthKey}`,
-        "month-delivered": `Delivered Orders in ${targetMonthKey}`
+        "month-delivered": `Delivered Orders in ${targetMonthKey}`,
+        "month-cancelled": `Cancelled Orders in ${targetMonthKey}`
       };
       heading.textContent = titles[activeOrderView] || "Order Carts";
       const list = getFilteredOrdersByView(activeOrderView);
@@ -1571,35 +1654,38 @@
       const nextDeleted = Array.from(deletedCategories).filter(c => c !== slug);
       savedCustomCategories = nextCustom;
       deletedCategories = new Set(nextDeleted);
+      writeLocalJson("eltrivox_cat_state", { list: savedCustomCategories, deleted: Array.from(deletedCategories) });
       rebuildCategoriesList();
       renderCategorySelectAndChips(slug);
+      inp.value = "";
+      msg.textContent = `Added "${slug}"`;
       try {
         await setDoc(doc(db, "settings", "categories"), {
           list: nextCustom,
           deleted: nextDeleted
         }, { merge: true });
-        inp.value = "";
-        msg.textContent = `Added "${slug}"`;
       } catch (err) {
-        msg.textContent = "Could not add category.";
+        msg.textContent = `Added "${slug}" (saved locally; check Firestore rules)`;
       }
     });
 
     window.removeAnyCategory = async (slug) => {
       if (!confirm(`Delete category "${slug}"?`)) return;
+      const msg = document.getElementById("cat-form-msg");
       const nextCustom = savedCustomCategories.filter(c => c !== slug);
       const nextDeleted = Array.from(new Set([...deletedCategories, slug]));
       savedCustomCategories = nextCustom;
       deletedCategories = new Set(nextDeleted);
+      writeLocalJson("eltrivox_cat_state", { list: savedCustomCategories, deleted: Array.from(deletedCategories) });
       rebuildCategoriesList();
+      msg.textContent = `Deleted "${slug}"`;
       try {
         await setDoc(doc(db, "settings", "categories"), {
           list: nextCustom,
           deleted: nextDeleted
         }, { merge: true });
-        document.getElementById("cat-form-msg").textContent = `Deleted "${slug}"`;
       } catch (e) {
-        document.getElementById("cat-form-msg").textContent = "Could not delete category.";
+        msg.textContent = `Deleted "${slug}" (saved locally; check Firestore rules)`;
       }
     };
 
@@ -1631,18 +1717,25 @@
       };
 
       try {
-        if (editId && !isStarterEdit) {
+        if (editId && isStarterEdit) {
+          starterOverrides[editId] = { ...(starterOverrides[editId] || {}), ...payload };
+          writeLocalJson("eltrivox_starter_overrides", starterOverrides);
+          syncStarterItemsList();
+          renderAllProductsList();
+          msg.textContent = "Starter product updated!";
+          resetProductForm();
+          try {
+            await setDoc(doc(db, "settings", "starter_overrides"), { items: starterOverrides }, { merge: true });
+          } catch (err) {}
+        } else if (editId && !isStarterEdit) {
           await updateDoc(doc(db, "products", editId), payload);
           msg.textContent = "Product updated!";
+          resetProductForm();
         } else {
           await addDoc(collection(db, "products"), { ...payload, sold: 0, reviews: [], createdAt: serverTimestamp() });
-          if (editId && isStarterEdit) {
-            const nextHidden = Array.from(new Set([...hiddenStarters, editId]));
-            await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden });
-          }
-          msg.textContent = editId ? "Starter product saved & updated!" : "Product published!";
+          msg.textContent = "Product published!";
+          resetProductForm();
         }
-        resetProductForm();
       } catch (err) {
         msg.textContent = "Error saving product.";
       }
@@ -1660,84 +1753,114 @@
 
     document.getElementById("cancel-prod-edit").addEventListener("click", resetProductForm);
 
-    function renderAllProductsList() {
+    function bindAllProductsDelegation() {
+      if (catalogEventsBound) return;
       const box = document.getElementById("all-prods-container");
       if (!box) return;
-      const starters = STARTER_ITEMS.filter(s => !hiddenStarters.has(s.id)).map(s => ({ ...s, isStarter: true }));
-      const combined = [...allCustomProducts, ...starters];
+      catalogEventsBound = true;
+
+      box.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const row = btn.closest(".prod-item-row");
+        if (!row) return;
+        const id = String(row.dataset.prodId || "");
+        const isStarter = row.dataset.prodStarter === "true";
+
+        if (btn.classList.contains("btn-save-stock")) {
+          const inputEl = row.querySelector(".quick-stock-input");
+          if (!inputEl) return;
+          const nextStock = Math.max(0, Number(inputEl.value) || 0);
+          inputEl.value = String(nextStock);
+          if (isStarter) {
+            starterOverrides[id] = { ...(starterOverrides[id] || {}), stock: nextStock };
+            writeLocalJson("eltrivox_starter_overrides", starterOverrides);
+            syncStarterItemsList();
+            const lbl = row.querySelector(".stock-val-lbl");
+            if (lbl) lbl.textContent = String(nextStock);
+            try {
+              await setDoc(doc(db, "settings", "starter_overrides"), { items: starterOverrides }, { merge: true });
+            } catch (err) {}
+          } else {
+            try {
+              await updateDoc(doc(db, "products", id), { stock: nextStock });
+              const lbl = row.querySelector(".stock-val-lbl");
+              if (lbl) lbl.textContent = String(nextStock);
+            } catch (err) {}
+          }
+          return;
+        }
+
+        if (btn.classList.contains("btn-edit-prod")) {
+          const sourceList = isStarter ? STARTER_ITEMS : allCustomProducts;
+          const p = sourceList.find(x => String(x.id) === id);
+          if (!p) return;
+          setPanelEnabled("prod-panel", true);
+          const panel = document.getElementById("prod-panel");
+          const targetCat = p.category || currentCategories[0] || "men-shirt";
+          renderCategorySelectAndChips(targetCat);
+          document.getElementById("prod-edit-id").value = String(p.id);
+          document.getElementById("prod-edit-starter").value = String(Boolean(isStarter));
+          document.getElementById("prod-name-input").value = p.name || "";
+          document.getElementById("prod-cat-select").value = targetCat;
+          document.getElementById("prod-price-input").value = p.price ?? "";
+          document.getElementById("prod-compare-input").value = p.compareAtPrice ?? "";
+          document.getElementById("prod-stock-input").value = p.stock ?? 0;
+          document.getElementById("prod-link-1").value = p.image || "";
+          document.getElementById("prod-link-2").value = "";
+          document.getElementById("prod-desc-input").value = p.description || "";
+          document.getElementById("prod-form-msg").textContent = "";
+          document.getElementById("cancel-prod-edit").classList.remove("hidden");
+          panel.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+
+        if (btn.classList.contains("btn-del-prod")) {
+          if (isStarter) {
+            hiddenStarters.add(id);
+            const nextHidden = Array.from(hiddenStarters);
+            writeLocalJson("eltrivox_hidden_starters", nextHidden);
+            renderAllProductsList();
+            try {
+              await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden }, { merge: true });
+            } catch (err) {}
+          } else {
+            try {
+              await deleteDoc(doc(db, "products", id));
+            } catch (err) {}
+          }
+        }
+      });
+    }
+
+    function renderAllProductsList() {
+      bindAllProductsDelegation();
+      const box = document.getElementById("all-prods-container");
+      if (!box) return;
+      const starters = STARTER_ITEMS
+        .filter(s => !PERMANENTLY_REMOVED_IDS.has(String(s.id)) && !hiddenStarters.has(String(s.id)))
+        .map(s => ({ ...s, isStarter: true }));
+      const customFiltered = allCustomProducts.filter(p => !PERMANENTLY_REMOVED_IDS.has(String(p.id)));
+      const combined = [...customFiltered, ...starters];
 
       box.innerHTML = combined.map(p => `
-        <div class="prod-item-row">
+        <div class="prod-item-row" data-prod-id="${escapeHtml(String(p.id))}" data-prod-starter="${p.isStarter ? "true" : "false"}">
           <div style="display:flex; align-items:center; gap:10px;">
             <img class="prod-item-thumb" src="${escapeHtml(p.image || "")}" alt="${escapeHtml(p.name)}" />
             <div>
               <strong>${escapeHtml(p.name)}</strong>
-              <div style="font-size:0.74rem; color:var(--ink-secondary);">${escapeHtml(p.category)} • ৳${Number(p.price || 0).toLocaleString()} • Stock: <span id="stock-lbl-${p.id}">${Number(p.stock ?? 0)}</span></div>
+              <div style="font-size:0.74rem; color:var(--ink-secondary);">${escapeHtml(p.category)} • ৳${Number(p.price || 0).toLocaleString()} • Stock: <span class="stock-val-lbl">${Number(p.stock ?? 0)}</span></div>
             </div>
           </div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <input type="number" min="0" class="quick-stock-input" id="quick-stock-${p.id}" value="${Number(p.stock ?? 0)}" aria-label="Stock for ${escapeHtml(p.name)}" />
-            <button type="button" class="act-detail lux-btn" onclick="window.updateProductStockQuick('${p.id}', ${Boolean(p.isStarter)})">Save Stock</button>
-            <button type="button" class="act-edit lux-btn" onclick="window.beginEditAnyProd('${p.id}', ${Boolean(p.isStarter)})">Edit</button>
-            <button type="button" class="act-delete lux-btn" onclick="window.deleteCatalogProd('${p.id}', ${Boolean(p.isStarter)})">Delete</button>
+            <input type="number" min="0" class="quick-stock-input" value="${Number(p.stock ?? 0)}" aria-label="Stock for ${escapeHtml(p.name)}" />
+            <button type="button" class="act-detail lux-btn btn-save-stock">Save Stock</button>
+            <button type="button" class="act-edit lux-btn btn-edit-prod">Edit</button>
+            <button type="button" class="act-delete lux-btn btn-del-prod">Delete</button>
           </div>
         </div>
       `).join("");
     }
-
-    window.updateProductStockQuick = async (id, isStarter) => {
-      const inputEl = document.getElementById(`quick-stock-${id}`);
-      if (!inputEl) return;
-      const nextStock = Math.max(0, Number(inputEl.value) || 0);
-      try {
-        if (!isStarter) {
-          await updateDoc(doc(db, "products", id), { stock: nextStock });
-        } else {
-          const starter = STARTER_ITEMS.find(x => x.id === id);
-          if (starter) {
-            await addDoc(collection(db, "products"), {
-              ...starter,
-              stock: nextStock,
-              createdAt: serverTimestamp()
-            });
-            const nextHidden = Array.from(new Set([...hiddenStarters, id]));
-            await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden });
-          }
-        }
-        const lbl = document.getElementById(`stock-lbl-${id}`);
-        if (lbl) lbl.textContent = String(nextStock);
-      } catch (e) {}
-    };
-
-    window.beginEditAnyProd = (id, isStarter) => {
-      const sourceList = isStarter ? STARTER_ITEMS : allCustomProducts;
-      const p = sourceList.find(x => x.id === id);
-      if (!p) return;
-      const panel = document.getElementById("prod-panel");
-      panel.classList.remove("hidden");
-      renderCategorySelectAndChips(p.category || currentCategories[0] || "men-shirt");
-      document.getElementById("prod-edit-id").value = p.id;
-      document.getElementById("prod-edit-starter").value = String(Boolean(isStarter));
-      document.getElementById("prod-name-input").value = p.name || "";
-      document.getElementById("prod-cat-select").value = p.category || currentCategories[0] || "men-shirt";
-      document.getElementById("prod-price-input").value = p.price || "";
-      document.getElementById("prod-compare-input").value = p.compareAtPrice || "";
-      document.getElementById("prod-stock-input").value = p.stock ?? 10;
-      document.getElementById("prod-link-1").value = p.image || "";
-      document.getElementById("prod-desc-input").value = p.description || "";
-      document.getElementById("cancel-prod-edit").classList.remove("hidden");
-      panel.scrollIntoView({ behavior: "smooth" });
-    };
-
-    window.deleteCatalogProd = async (id, isStarter) => {
-      if (!confirm("Delete this product?")) return;
-      if (isStarter) {
-        const nextHidden = Array.from(new Set([...hiddenStarters, id]));
-        try { await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden }); } catch (e) {}
-      } else {
-        try { await deleteDoc(doc(db, "products", id)); } catch (e) {}
-      }
-    };
 
     document.getElementById("about-edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
