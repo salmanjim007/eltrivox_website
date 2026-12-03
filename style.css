@@ -815,3 +815,31 @@ body:not(.dark-mode) .product-cat { color: #8F6D2C; }
     transition: none !important;
   }
 }
+.footer-secret-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 14px;
+}
+
+.footer-secret-dot {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  opacity: 0.25;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.footer-secret-dot:hover {
+  opacity: 0.65;
+}
+
+.footer-secret-hint {
+  font-size: 0.68rem;
+  color: var(--gold);
+  min-height: 14px;
+}
