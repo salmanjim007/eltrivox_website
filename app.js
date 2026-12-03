@@ -275,7 +275,25 @@ const DEFAULT_NOTIFICATIONS = [
   }
 ];
 
+function readLocalCatState() {
+  try {
+    const raw = localStorage.getItem("eltrivox_cat_state");
+    if (!raw) return { list: [], deleted: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      list: Array.isArray(parsed.list) ? parsed.list : [],
+      deleted: Array.isArray(parsed.deleted) ? parsed.deleted : []
+    };
+  } catch (e) {
+    return { list: [], deleted: [] };
+  }
+}
+
+const initialCatState = readLocalCatState();
+
 let firestoreProducts = [];
+let firestoreCategoryList = initialCatState.list.map(c => String(c || "").trim().toLowerCase()).filter(Boolean);
+let firestoreDeletedCategories = new Set(initialCatState.deleted.map(c => String(c || "").trim().toLowerCase()).filter(Boolean));
 let storeCategories = [...DEFAULT_CATEGORIES];
 let outfitEditData = {
   ...DEFAULT_OUTFIT_EDIT,
@@ -315,6 +333,28 @@ function escapeHtml(str = "") {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function syncStoreCategories() {
+  const productCats = firestoreProducts
+    .map(p => String(p.category || "").trim().toLowerCase())
+    .filter(Boolean);
+
+  const merged = Array.from(new Set([
+    ...DEFAULT_CATEGORIES,
+    ...firestoreCategoryList,
+    ...productCats
+  ].filter(Boolean)));
+
+  const filtered = merged.filter(cat => !firestoreDeletedCategories.has(cat));
+  storeCategories = filtered.length ? filtered : [...DEFAULT_CATEGORIES];
+
+  if (activeCategory !== "all" && !storeCategories.includes(activeCategory)) {
+    activeCategory = "all";
+  }
+
+  renderAllCategories();
+  renderProducts();
 }
 
 function renderOutfitLookbook() {
@@ -614,16 +654,23 @@ function listenSettingsRealtime() {
 
   try {
     onSnapshot(doc(db, "settings", "categories"), (snap) => {
-      const savedList = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
-      storeCategories = Array.from(new Set([...DEFAULT_CATEGORIES, ...savedList].filter(Boolean)));
-      if (activeCategory !== "all" && !storeCategories.includes(activeCategory)) {
-        activeCategory = "all";
+      if (snap.exists()) {
+        const data = snap.data();
+        const savedList = Array.isArray(data.list) ? data.list : [];
+        const savedDeleted = Array.isArray(data.deleted) ? data.deleted : [];
+        firestoreCategoryList = savedList.map(c => String(c || "").trim().toLowerCase()).filter(Boolean);
+        firestoreDeletedCategories = new Set(savedDeleted.map(c => String(c || "").trim().toLowerCase()).filter(Boolean));
+        try {
+          localStorage.setItem("eltrivox_cat_state", JSON.stringify({
+            list: firestoreCategoryList,
+            deleted: Array.from(firestoreDeletedCategories)
+          }));
+        } catch (e) {}
       }
-      renderAllCategories();
-      renderProducts();
-    }, () => renderAllCategories());
+      syncStoreCategories();
+    }, () => syncStoreCategories());
   } catch (e) {
-    renderAllCategories();
+    syncStoreCategories();
   }
 
   try {
@@ -652,7 +699,7 @@ function listenCatalogRealtime() {
     const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
     onSnapshot(q, (snap) => {
       firestoreProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderProducts();
+      syncStoreCategories();
     }, () => renderProducts());
   } catch (e) {
     renderProducts();
@@ -1248,9 +1295,6 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
   }
 });
 
-
-
-
 document.getElementById("inquiry-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("inq-status");
@@ -1345,8 +1389,7 @@ bindUiEvents();
 initSlideshow();
 initScrollAnimations();
 renderOutfitLookbook();
-renderAllCategories();
-renderProducts();
+syncStoreCategories();
 saveBag();
 renderBag();
 listenSettingsRealtime();
