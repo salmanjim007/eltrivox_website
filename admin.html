@@ -227,7 +227,7 @@
     .notif-card-item:hover { border-color: var(--brand-gold); transform: translateY(-1px); }
     .notif-card-item.is-accepted { border-left: 4px solid var(--brand-gold); background: var(--brand-gold-soft); }
     .notif-drawer-btns {
-      display: none; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #3C3C48; flex-wrap: wrap;
+      display: none; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #3C3C48; flex-wrap: wrap; align-items: center;
     }
     .notif-card-item.open .notif-drawer-btns { display: flex; }
 
@@ -265,10 +265,11 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .outfit-thumb-preview {
-      width: 54px;
-      height: 54px;
+      width: 58px;
+      height: 58px;
       border-radius: 8px;
       object-fit: cover;
       border: 1px solid var(--line-subtle);
@@ -281,7 +282,7 @@
       background: var(--surface-soft); border: 1px solid var(--line-subtle);
       border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 600;
     }
-    .cat-tag button { background: none; border: none; color: var(--danger-red); font-weight: 700; cursor: pointer; padding: 0 2px; }
+    .cat-tag button { background: none; border: none; color: var(--danger-red); font-weight: 700; cursor: pointer; padding: 0 3px; font-size: 0.95rem; line-height: 1; }
 
     .act-accept {
       background: var(--brand-gold); color: #0B0B0D; border: none;
@@ -302,6 +303,10 @@
     .status-select {
       padding: 6px 9px; border-radius: 7px; border: 1px solid #3C3C48;
       background: var(--surface-card); color: var(--ink-primary); font-family: inherit; font-size: 0.78rem;
+    }
+    .quick-stock-input {
+      width: 72px; padding: 5px 7px; border-radius: 7px; border: 1px solid #3C3C48;
+      background: var(--surface-soft); color: var(--ink-primary); font-family: inherit; font-size: 0.76rem;
     }
     .prod-item-row {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -372,6 +377,19 @@
     <div id="dashboard-section" class="hidden">
       <section class="panel-box anim-card">
         <div class="flex-bar">
+          <h3 class="panel-title">Track &amp; Search Order by Order ID</h3>
+          <span class="time-sm" id="order-search-status">Ready</span>
+        </div>
+        <form id="admin-order-search-form" class="filter-strip" style="margin-top:12px;">
+          <input type="text" id="admin-order-id-input" class="date-field" style="flex:1 1 220px;" placeholder="Enter Order ID (e.g. ELX-123456 or phone)" required />
+          <button type="submit" class="btn-gold lux-btn" style="padding:7px 14px; font-size:0.78rem;">Search Order</button>
+          <button type="button" class="btn-enable lux-btn" id="clear-order-search-btn">Clear</button>
+        </form>
+        <div id="admin-order-search-result" class="orders-stack"></div>
+      </section>
+
+      <section class="panel-box anim-card">
+        <div class="flex-bar">
           <h3 class="panel-title">Order Target &amp; Achievement</h3>
           <button type="button" class="btn-excel lux-btn" id="download-excel-btn">Download Orders &amp; Customers (Excel)</button>
         </div>
@@ -412,6 +430,15 @@
           </div>
         </div>
 
+        <div class="filter-strip">
+          <label for="filter-month-picker" style="font-size:0.78rem; font-weight:600; color:var(--ink-secondary);">Month:</label>
+          <input type="month" id="filter-month-picker" class="date-field" />
+          <label for="filter-date-picker" style="font-size:0.78rem; font-weight:600; color:var(--ink-secondary);">Date:</label>
+          <input type="date" id="filter-date-picker" class="date-field" />
+          <button type="button" class="btn-gold lux-btn" id="apply-custom-filter-btn" style="padding:7px 12px; font-size:0.78rem;">Filter Orders</button>
+          <button type="button" class="btn-enable lux-btn" id="reset-custom-filter-btn">Current Month/Today</button>
+        </div>
+
         <div class="stats-row">
           <button type="button" class="stat-tile lux-btn" data-view="today-all">
             <div class="stat-val" id="cnt-today-all">0</div>
@@ -446,18 +473,22 @@
 
       <section class="panel-box anim-card">
         <div class="flex-bar">
-          <h3 class="panel-title">Date-Wise Notifications</h3>
-          <span class="time-sm" id="notif-active-date">Select Date</span>
+          <h3 class="panel-title">Date-Wise &amp; Monthly Notifications</h3>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="time-sm" id="notif-active-date">Select Date</span>
+            <button type="button" class="btn-enable lux-btn hidden" id="close-notif-view-btn">Close View</button>
+          </div>
         </div>
 
         <div class="filter-strip">
+          <input type="month" id="notif-month-picker" class="date-field" />
           <input type="date" id="notif-date-picker" class="date-field" />
           <button type="button" class="btn-gold lux-btn" id="load-date-notifs-btn" style="padding:7px 12px; font-size:0.78rem;">Show Notifications</button>
           <button type="button" class="btn-enable lux-btn" id="load-today-notifs-btn">Today</button>
         </div>
 
         <div id="date-notifs-container" class="notif-list-box">
-          <p class="muted-text">Pick a date and tap <strong>Show Notifications</strong>. Tap any item to view Full Details, Accept, or Delete.</p>
+          <p class="muted-text">Pick a date or month and tap <strong>Show Notifications</strong> or <strong>Today</strong>. Tap any item to view Full Details, Accept, or Delete.</p>
         </div>
       </section>
 
@@ -477,7 +508,10 @@
 
             <div id="outfit-cards-editor"></div>
 
-            <button type="submit" class="btn-gold lux-btn" id="save-outfit-edit-btn" style="margin-top:6px;">Save Outfit Edit</button>
+            <div class="flex-bar" style="margin-top:8px;">
+              <button type="button" class="btn-enable lux-btn" id="add-outfit-card-btn">+ Add Outfit Card</button>
+              <button type="submit" class="btn-gold lux-btn" id="save-outfit-edit-btn">Save Outfit Edit</button>
+            </div>
             <p id="outfit-edit-msg" class="status-text"></p>
           </form>
         </div>
@@ -497,6 +531,7 @@
 
           <form id="product-form" class="checkout-form">
             <input type="hidden" id="prod-edit-id" />
+            <input type="hidden" id="prod-edit-starter" value="false" />
             <input type="text" id="prod-name-input" placeholder="Product Name" required />
             <select id="prod-cat-select"></select>
 
@@ -576,7 +611,7 @@
 
       <section class="panel-box anim-card">
         <div class="flex-bar">
-          <h3 class="panel-title">All Store Products (Edit / Delete)</h3>
+          <h3 class="panel-title">All Store Products (Add / Edit / Stock / Delete)</h3>
           <button type="button" class="btn-enable lux-btn" data-enable-target="all-prods-panel">Enable</button>
         </div>
 
@@ -629,6 +664,8 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 
     const DEFAULT_CATS = [
       "men-shirt", "panjabi", "t-shirt", "long-pant", "underwear",
@@ -695,16 +732,23 @@
     let allOrders = [];
     let allCustomProducts = [];
     let allNotifications = [];
+    let savedCustomCategories = [];
+    let deletedCategories = new Set();
     let currentCategories = [...DEFAULT_CATS];
     let hiddenStarters = new Set();
     let currentOutfitEdit = {
       ...DEFAULT_OUTFIT_EDIT,
       cards: DEFAULT_OUTFIT_EDIT.cards.map(c => ({ ...c }))
     };
+    let outfitEditorDirty = false;
     let activeOrderView = null;
+    let searchedOrderQuery = "";
+    let selectedFilterDate = "";
+    let selectedFilterMonth = "";
     let selectedNotifDate = "";
+    let selectedNotifMonth = "";
+    let notifListVisible = false;
     let uploadedProductDataUrl = "";
-    let outfitCardUploads = ["", "", "", ""];
 
     function formatDateKey(dateObj) {
       if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
@@ -712,6 +756,16 @@
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const d = String(dateObj.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
+    }
+
+    function formatTimeLabel(dateObj) {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
+      return dateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    function formatDateTimeLabel(dateKey, dateObj) {
+      const timeStr = formatTimeLabel(dateObj);
+      return timeStr ? `${dateKey} • ${timeStr}` : dateKey;
     }
 
     function getTodayKey() {
@@ -723,12 +777,43 @@
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     }
 
+    function getActiveDateKey() {
+      return selectedFilterDate || getTodayKey();
+    }
+
+    function getActiveMonthKey() {
+      if (selectedFilterMonth) return selectedFilterMonth;
+      if (selectedFilterDate) return selectedFilterDate.slice(0, 7);
+      return getMonthKey();
+    }
+
     function escapeHtml(str = "") {
       return String(str)
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
+    }
+
+    function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round((img.width || maxWidth) * scale);
+            canvas.height = Math.round((img.height || maxWidth) * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(String(reader.result || ""));
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     document.querySelectorAll(".btn-enable[data-enable-target]").forEach(btn => {
@@ -739,6 +824,9 @@
         panel.classList.toggle("hidden", !willOpen);
         btn.classList.toggle("is-enabled", willOpen);
         btn.textContent = willOpen ? "Enabled" : "Enable";
+        if (willOpen && btn.dataset.enableTarget === "prod-panel") {
+          renderCategorySelectAndChips();
+        }
       });
     });
 
@@ -768,9 +856,22 @@
         loginSec.classList.add("hidden");
         dashSec.classList.remove("hidden");
         logoutBtn.classList.remove("hidden");
+        selectedFilterDate = getTodayKey();
+        selectedFilterMonth = getMonthKey();
         selectedNotifDate = getTodayKey();
+        selectedNotifMonth = getMonthKey();
+        document.getElementById("filter-date-picker").value = selectedFilterDate;
+        document.getElementById("filter-month-picker").value = selectedFilterMonth;
         document.getElementById("notif-date-picker").value = selectedNotifDate;
+        document.getElementById("notif-month-picker").value = selectedNotifMonth;
         document.getElementById("notif-active-date").textContent = selectedNotifDate;
+        renderCategorySelectAndChips();
+
+        const urlOrder = new URLSearchParams(window.location.search).get("order") || "";
+        if (urlOrder) {
+          document.getElementById("admin-order-id-input").value = urlOrder;
+          searchedOrderQuery = urlOrder.trim();
+        }
         initAdminStreams();
       } else {
         loginSec.classList.remove("hidden");
@@ -801,7 +902,9 @@
           };
         });
         updateStatsAndTargets();
+        if (notifListVisible) renderNotificationsForFilter();
         if (activeOrderView) renderSelectedOrderCarts();
+        if (searchedOrderQuery) renderSearchedOrders();
       });
 
       onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
@@ -817,17 +920,19 @@
             id: d.id,
             ...data,
             dateObj: dt,
-            dateKey: formatDateKey(dt)
+            dateKey: formatDateKey(dt),
+            monthKey: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`
           };
         });
-        renderNotificationsForDate(selectedNotifDate || getTodayKey());
+        if (notifListVisible) renderNotificationsForFilter();
       });
 
       onSnapshot(doc(db, "settings", "categories"), (snap) => {
-        const saved = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
-        currentCategories = Array.from(new Set([...DEFAULT_CATS, ...saved].filter(Boolean)));
-        renderCategorySelectAndChips();
-        renderOutfitCardsEditor();
+        const rawList = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+        const rawDeleted = snap.exists() && Array.isArray(snap.data().deleted) ? snap.data().deleted : [];
+        savedCustomCategories = rawList.map(c => String(c || "").trim().toLowerCase()).filter(Boolean);
+        deletedCategories = new Set(rawDeleted.map(c => String(c || "").trim().toLowerCase()).filter(Boolean));
+        rebuildCategoriesList();
       });
 
       onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
@@ -836,16 +941,17 @@
       });
 
       onSnapshot(doc(db, "settings", "outfit_edit"), (snap) => {
+        if (outfitEditorDirty) return;
         if (snap.exists()) {
           const d = snap.data();
+          const incomingCards = Array.isArray(d.cards) && d.cards.length
+            ? d.cards.map(c => ({ ...c }))
+            : DEFAULT_OUTFIT_EDIT.cards.map(c => ({ ...c }));
           currentOutfitEdit = {
             eyebrow: d.eyebrow || DEFAULT_OUTFIT_EDIT.eyebrow,
             title: d.title || DEFAULT_OUTFIT_EDIT.title,
             subtitle: d.subtitle || DEFAULT_OUTFIT_EDIT.subtitle,
-            cards: DEFAULT_OUTFIT_EDIT.cards.map((defCard, idx) => {
-              const savedCard = Array.isArray(d.cards) ? d.cards[idx] : null;
-              return savedCard ? { ...defCard, ...savedCard } : { ...defCard };
-            })
+            cards: incomingCards
           };
         }
         fillOutfitFormFromState();
@@ -859,20 +965,67 @@
       }).catch(() => {});
     }
 
+    function rebuildCategoriesList() {
+      const merged = Array.from(new Set([...DEFAULT_CATS, ...savedCustomCategories].filter(Boolean)));
+      const filtered = merged.filter(c => !deletedCategories.has(c));
+      currentCategories = filtered.length ? filtered : ["general"];
+      renderCategorySelectAndChips();
+      syncOutfitCategorySelects();
+    }
+
+    document.getElementById("admin-order-search-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      searchedOrderQuery = document.getElementById("admin-order-id-input").value.trim();
+      renderSearchedOrders();
+    });
+
+    document.getElementById("clear-order-search-btn").addEventListener("click", () => {
+      searchedOrderQuery = "";
+      document.getElementById("admin-order-id-input").value = "";
+      document.getElementById("admin-order-search-result").innerHTML = "";
+      document.getElementById("order-search-status").textContent = "Ready";
+    });
+
+    function renderSearchedOrders() {
+      const box = document.getElementById("admin-order-search-result");
+      const statusBadge = document.getElementById("order-search-status");
+      const q = searchedOrderQuery.trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = "";
+        statusBadge.textContent = "Ready";
+        return;
+      }
+
+      const matches = allOrders.filter(o => {
+        const code = (o.orderCode || "").toLowerCase();
+        const shortId = (o.id || "").slice(-6).toLowerCase();
+        const fullId = (o.id || "").toLowerCase();
+        const phone = (o.phone || "").toLowerCase();
+        return code.includes(q) || shortId === q || fullId === q || phone.includes(q);
+      });
+
+      statusBadge.textContent = `${matches.length} found`;
+      if (!matches.length) {
+        box.innerHTML = `<p class="muted-text">No order found for "${escapeHtml(searchedOrderQuery)}".</p>`;
+        return;
+      }
+      box.innerHTML = matches.map((o, idx) => buildOrderCardHtml(o, idx)).join("");
+    }
+
     function updateStatsAndTargets() {
-      const todayKey = getTodayKey();
-      const monthKey = getMonthKey();
+      const targetDateKey = getActiveDateKey();
+      const targetMonthKey = getActiveMonthKey();
 
-      const todayOrders = allOrders.filter(o => o.dateKey === todayKey);
-      const todayPending = todayOrders.filter(o => (o.status || "pending").toLowerCase() === "pending");
-      const todayDelivered = todayOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
+      const dateOrders = allOrders.filter(o => o.dateKey === targetDateKey);
+      const datePending = dateOrders.filter(o => (o.status || "pending").toLowerCase() === "pending");
+      const dateDelivered = dateOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
 
-      const monthOrders = allOrders.filter(o => o.monthKey === monthKey);
+      const monthOrders = allOrders.filter(o => o.monthKey === targetMonthKey);
       const monthDelivered = monthOrders.filter(o => (o.status || "").toLowerCase() === "delivered");
 
-      document.getElementById("cnt-today-all").textContent = String(todayOrders.length);
-      document.getElementById("cnt-today-pending").textContent = String(todayPending.length);
-      document.getElementById("cnt-today-delivered").textContent = String(todayDelivered.length);
+      document.getElementById("cnt-today-all").textContent = String(dateOrders.length);
+      document.getElementById("cnt-today-pending").textContent = String(datePending.length);
+      document.getElementById("cnt-today-delivered").textContent = String(dateDelivered.length);
       document.getElementById("cnt-month-all").textContent = String(monthOrders.length);
       document.getElementById("cnt-month-delivered").textContent = String(monthDelivered.length);
 
@@ -881,7 +1034,7 @@
       localStorage.setItem("eltrivox_today_target", String(todayGoal));
       localStorage.setItem("eltrivox_month_target", String(monthGoal));
 
-      const todayAchieved = todayOrders.length;
+      const todayAchieved = dateOrders.length;
       const monthAchieved = monthOrders.length;
       const todayPct = Math.min(100, Math.round((todayAchieved / todayGoal) * 100));
       const monthPct = Math.min(100, Math.round((monthAchieved / monthGoal) * 100));
@@ -896,6 +1049,22 @@
       document.getElementById("month-target-pct").textContent = `${monthPct}%`;
       document.getElementById("month-progress-bar").style.width = `${monthPct}%`;
     }
+
+    document.getElementById("apply-custom-filter-btn").addEventListener("click", () => {
+      selectedFilterMonth = document.getElementById("filter-month-picker").value || "";
+      selectedFilterDate = document.getElementById("filter-date-picker").value || "";
+      updateStatsAndTargets();
+      if (activeOrderView) renderSelectedOrderCarts();
+    });
+
+    document.getElementById("reset-custom-filter-btn").addEventListener("click", () => {
+      selectedFilterDate = getTodayKey();
+      selectedFilterMonth = getMonthKey();
+      document.getElementById("filter-date-picker").value = selectedFilterDate;
+      document.getElementById("filter-month-picker").value = selectedFilterMonth;
+      updateStatsAndTargets();
+      if (activeOrderView) renderSelectedOrderCarts();
+    });
 
     document.querySelectorAll(".stat-tile[data-view]").forEach(tile => {
       tile.addEventListener("click", () => {
@@ -913,25 +1082,84 @@
     });
 
     function getFilteredOrdersByView(view) {
-      const todayKey = getTodayKey();
-      const monthKey = getMonthKey();
-      if (view === "today-all") return allOrders.filter(o => o.dateKey === todayKey);
-      if (view === "today-pending") return allOrders.filter(o => o.dateKey === todayKey && (o.status || "pending").toLowerCase() === "pending");
-      if (view === "today-delivered") return allOrders.filter(o => o.dateKey === todayKey && (o.status || "").toLowerCase() === "delivered");
-      if (view === "month-all") return allOrders.filter(o => o.monthKey === monthKey);
-      if (view === "month-delivered") return allOrders.filter(o => o.monthKey === monthKey && (o.status || "").toLowerCase() === "delivered");
+      const targetDateKey = getActiveDateKey();
+      const targetMonthKey = getActiveMonthKey();
+      if (view === "today-all") return allOrders.filter(o => o.dateKey === targetDateKey);
+      if (view === "today-pending") return allOrders.filter(o => o.dateKey === targetDateKey && (o.status || "pending").toLowerCase() === "pending");
+      if (view === "today-delivered") return allOrders.filter(o => o.dateKey === targetDateKey && (o.status || "").toLowerCase() === "delivered");
+      if (view === "month-all") return allOrders.filter(o => o.monthKey === targetMonthKey);
+      if (view === "month-delivered") return allOrders.filter(o => o.monthKey === targetMonthKey && (o.status || "").toLowerCase() === "delivered");
       return [];
+    }
+
+    function buildOrderCardHtml(o, idx = 0) {
+      const displayId = o.orderCode || o.id.slice(-6).toUpperCase();
+      const items = Array.isArray(o.items) ? o.items : [];
+      const st = (o.status || "pending").toLowerCase();
+
+      return `
+        <div class="order-cart-box" style="animation-delay:${Math.min(idx * 45, 300)}ms;">
+          <div class="order-cart-header">
+            <div class="order-id-group">
+              <span class="tag-dark">Order #${escapeHtml(displayId)}</span>
+              <button type="button" class="copy-order-btn" onclick="window.copyAdminOrderId('${escapeHtml(displayId)}', this)">Copy ID</button>
+              <span class="tag-gold">${escapeHtml(st.toUpperCase())}</span>
+            </div>
+            <span class="time-sm">${escapeHtml(formatDateTimeLabel(o.dateKey, o.dateObj))}</span>
+          </div>
+
+          <div class="order-cart-body">
+            <div class="order-info-pills">
+              <div class="info-pill"><strong>Customer:</strong> ${escapeHtml(o.customerName || "N/A")}</div>
+              <div class="info-pill"><strong>Phone:</strong> ${escapeHtml(o.phone || "N/A")}</div>
+              <div class="info-pill"><strong>Address:</strong> ${escapeHtml(o.address || "N/A")}</div>
+              <div class="info-pill"><strong>Payment:</strong> ${escapeHtml(o.paymentMethod || "")} • ${escapeHtml(o.trxId || "")}</div>
+            </div>
+
+            <div class="cart-line-items">
+              ${items.map(it => `
+                <div class="cart-line-item">
+                  <div class="cart-line-left">
+                    <img class="cart-line-img" src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" alt="${escapeHtml(it.name)}" />
+                    <div>
+                      <strong>${escapeHtml(it.name)}</strong>
+                      <div style="font-size:0.74rem; color:var(--ink-secondary);">${it.size ? `Size: ${escapeHtml(it.size)} • ` : ""}Qty: ${Number(it.qty || 1)}</div>
+                    </div>
+                  </div>
+                  <strong>৳${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}</strong>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="order-cart-footer">
+            <strong>Total: ৳${Number(o.total || 0).toLocaleString()}</strong>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              ${st === "pending" ? `<button type="button" class="act-accept lux-btn" onclick="window.updateOrderStatusDoc('${o.id}', 'confirmed')">Accept</button>` : ""}
+              <select class="status-select" aria-label="Order status" onchange="window.updateOrderStatusDoc('${o.id}', this.value)">
+                ${ORDER_STATUSES.map(opt =>
+                  `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt.toUpperCase()}</option>`
+                ).join("")}
+              </select>
+              <button type="button" class="act-edit lux-btn" onclick="window.openOrderDetailModal('${o.id}')">Edit / Details</button>
+              <button type="button" class="act-delete lux-btn" onclick="window.deleteOrderDoc('${o.id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderSelectedOrderCarts() {
       const container = document.getElementById("orders-cart-container");
       const heading = document.getElementById("orders-cart-heading");
+      const targetDateKey = getActiveDateKey();
+      const targetMonthKey = getActiveMonthKey();
       const titles = {
-        "today-all": "Today Total Orders",
-        "today-pending": "Today Pending Orders",
-        "today-delivered": "Today Delivered Orders",
-        "month-all": "Monthly Total Orders",
-        "month-delivered": "Monthly Delivered Orders"
+        "today-all": `Orders on ${targetDateKey}`,
+        "today-pending": `Pending Orders on ${targetDateKey}`,
+        "today-delivered": `Delivered Orders on ${targetDateKey}`,
+        "month-all": `Orders in ${targetMonthKey}`,
+        "month-delivered": `Delivered Orders in ${targetMonthKey}`
       };
       heading.textContent = titles[activeOrderView] || "Order Carts";
       const list = getFilteredOrdersByView(activeOrderView);
@@ -941,61 +1169,7 @@
         return;
       }
 
-      container.innerHTML = list.map((o, idx) => {
-        const displayId = o.orderCode || o.id.slice(-6).toUpperCase();
-        const items = Array.isArray(o.items) ? o.items : [];
-        const st = (o.status || "pending").toLowerCase();
-
-        return `
-          <div class="order-cart-box" style="animation-delay:${Math.min(idx * 45, 300)}ms;">
-            <div class="order-cart-header">
-              <div class="order-id-group">
-                <span class="tag-dark">Order #${escapeHtml(displayId)}</span>
-                <button type="button" class="copy-order-btn" onclick="window.copyAdminOrderId('${escapeHtml(displayId)}', this)">Copy ID</button>
-                <span class="tag-gold">${escapeHtml(st.toUpperCase())}</span>
-              </div>
-              <span class="time-sm">${escapeHtml(o.dateKey)}</span>
-            </div>
-
-            <div class="order-cart-body">
-              <div class="order-info-pills">
-                <div class="info-pill"><strong>Customer:</strong> ${escapeHtml(o.customerName || "N/A")}</div>
-                <div class="info-pill"><strong>Phone:</strong> ${escapeHtml(o.phone || "N/A")}</div>
-                <div class="info-pill"><strong>Address:</strong> ${escapeHtml(o.address || "N/A")}</div>
-                <div class="info-pill"><strong>Payment:</strong> ${escapeHtml(o.paymentMethod || "")} • ${escapeHtml(o.trxId || "")}</div>
-              </div>
-
-              <div class="cart-line-items">
-                ${items.map(it => `
-                  <div class="cart-line-item">
-                    <div class="cart-line-left">
-                      <img class="cart-line-img" src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" alt="${escapeHtml(it.name)}" />
-                      <div>
-                        <strong>${escapeHtml(it.name)}</strong>
-                        <div style="font-size:0.74rem; color:var(--ink-secondary);">${it.size ? `Size: ${escapeHtml(it.size)} • ` : ""}Qty: ${Number(it.qty || 1)}</div>
-                      </div>
-                    </div>
-                    <strong>৳${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}</strong>
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-
-            <div class="order-cart-footer">
-              <strong>Total: ৳${Number(o.total || 0).toLocaleString()}</strong>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <select class="status-select" onchange="window.updateOrderStatusDoc('${o.id}', this.value)">
-                  ${["pending", "confirmed", "shipped", "delivered"].map(opt =>
-                    `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt.toUpperCase()}</option>`
-                  ).join("")}
-                </select>
-                <button type="button" class="act-detail lux-btn" onclick="window.openOrderDetailModal('${o.id}')">Full Details</button>
-                <button type="button" class="act-delete lux-btn" onclick="window.deleteOrderDoc('${o.id}')">Delete</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      container.innerHTML = list.map((o, idx) => buildOrderCardHtml(o, idx)).join("");
     }
 
     window.copyAdminOrderId = async (code, btn) => {
@@ -1027,21 +1201,33 @@
       const o = allOrders.find(x => x.id === docId);
       if (!o) return;
       const items = Array.isArray(o.items) ? o.items : [];
+      const st = (o.status || "pending").toLowerCase();
+
       document.getElementById("order-detail-content").innerHTML = `
         <div class="drawer-header">
           <div>
-            <span class="eyebrow-sm">Full Order Details</span>
+            <span class="eyebrow-sm">Edit Cart &amp; Full Order Details (${escapeHtml(formatDateTimeLabel(o.dateKey, o.dateObj))})</span>
             <h3>Order #${escapeHtml(o.orderCode || o.id.slice(-6).toUpperCase())}</h3>
           </div>
           <button type="button" class="close-btn" onclick="document.getElementById('order-detail-modal').classList.add('hidden')">&times;</button>
         </div>
-        <p style="font-size:0.84rem; margin-bottom:12px;">
-          <strong>Customer:</strong> ${escapeHtml(o.customerName || "")}<br />
-          <strong>Phone:</strong> ${escapeHtml(o.phone || "")}<br />
-          <strong>Address:</strong> ${escapeHtml(o.address || "")}<br />
-          <strong>Payment:</strong> ${escapeHtml(o.paymentMethod || "")} (From: ${escapeHtml(o.senderNumber || "")}, TrxID: ${escapeHtml(o.trxId || "")})<br />
-          <strong>Total:</strong> ৳${Number(o.total || 0).toLocaleString()}
-        </p>
+
+        <form id="edit-order-cart-form" class="checkout-form" style="margin-bottom:14px;">
+          <div class="two-col">
+            <input type="text" id="edit-ord-name" value="${escapeHtml(o.customerName || "")}" placeholder="Customer Name" required />
+            <input type="tel" id="edit-ord-phone" value="${escapeHtml(o.phone || "")}" placeholder="Phone" required />
+          </div>
+          <input type="text" id="edit-ord-address" value="${escapeHtml(o.address || "")}" placeholder="Delivery Address" required />
+          <div class="two-col">
+            <input type="text" id="edit-ord-trx" value="${escapeHtml(o.trxId || "")}" placeholder="TrxID" />
+            <select id="edit-ord-status">
+              ${ORDER_STATUSES.map(opt => `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt.toUpperCase()}</option>`).join("")}
+            </select>
+          </div>
+          <button type="submit" class="btn-gold lux-btn">Save Order Cart Changes</button>
+          <p id="edit-ord-msg" class="status-text"></p>
+        </form>
+
         ${items.map(it => `
           <div class="detail-prod-card">
             <img class="detail-prod-img" src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" onclick="this.classList.toggle('zoomed')" />
@@ -1052,52 +1238,178 @@
           </div>
         `).join("")}
       `;
+
+      document.getElementById("edit-order-cart-form").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const msgEl = document.getElementById("edit-ord-msg");
+        try {
+          await updateDoc(doc(db, "orders", docId), {
+            customerName: document.getElementById("edit-ord-name").value.trim(),
+            phone: document.getElementById("edit-ord-phone").value.trim(),
+            address: document.getElementById("edit-ord-address").value.trim(),
+            trxId: document.getElementById("edit-ord-trx").value.trim(),
+            status: document.getElementById("edit-ord-status").value
+          });
+          msgEl.textContent = "Order cart updated!";
+        } catch (err) {
+          msgEl.textContent = "Could not update order.";
+        }
+      };
+
       document.getElementById("order-detail-modal").classList.remove("hidden");
     };
 
+    document.getElementById("notif-date-picker").addEventListener("change", () => {
+      selectedNotifDate = document.getElementById("notif-date-picker").value || "";
+      if (selectedNotifDate) {
+        selectedNotifMonth = selectedNotifDate.slice(0, 7);
+        document.getElementById("notif-month-picker").value = selectedNotifMonth;
+      }
+      document.getElementById("notif-active-date").textContent = selectedNotifDate || selectedNotifMonth || getTodayKey();
+      if (notifListVisible) renderNotificationsForFilter();
+    });
+
+    document.getElementById("notif-month-picker").addEventListener("change", () => {
+      selectedNotifMonth = document.getElementById("notif-month-picker").value || "";
+      selectedNotifDate = "";
+      document.getElementById("notif-date-picker").value = "";
+      document.getElementById("notif-active-date").textContent = selectedNotifMonth || getMonthKey();
+      if (notifListVisible) renderNotificationsForFilter();
+    });
+
     document.getElementById("load-date-notifs-btn").addEventListener("click", () => {
-      const picked = document.getElementById("notif-date-picker").value || getTodayKey();
-      selectedNotifDate = picked;
-      document.getElementById("notif-active-date").textContent = picked;
-      renderNotificationsForDate(picked);
+      selectedNotifDate = document.getElementById("notif-date-picker").value || "";
+      selectedNotifMonth = document.getElementById("notif-month-picker").value || "";
+      document.getElementById("notif-active-date").textContent = selectedNotifDate || selectedNotifMonth || getTodayKey();
+      notifListVisible = true;
+      document.getElementById("date-notifs-container").classList.remove("hidden");
+      document.getElementById("close-notif-view-btn").classList.remove("hidden");
+      renderNotificationsForFilter();
     });
 
     document.getElementById("load-today-notifs-btn").addEventListener("click", () => {
       const today = getTodayKey();
+      const month = getMonthKey();
       selectedNotifDate = today;
+      selectedNotifMonth = month;
       document.getElementById("notif-date-picker").value = today;
+      document.getElementById("notif-month-picker").value = month;
       document.getElementById("notif-active-date").textContent = today;
-      renderNotificationsForDate(today);
+      notifListVisible = true;
+      document.getElementById("date-notifs-container").classList.remove("hidden");
+      document.getElementById("close-notif-view-btn").classList.remove("hidden");
+      renderNotificationsForFilter();
     });
 
-    function renderNotificationsForDate(dateKey) {
+    document.getElementById("close-notif-view-btn").addEventListener("click", () => {
+      notifListVisible = false;
+      document.getElementById("date-notifs-container").classList.add("hidden");
+      document.getElementById("close-notif-view-btn").classList.add("hidden");
+    });
+
+    function renderNotificationsForFilter() {
       const box = document.getElementById("date-notifs-container");
-      const list = allNotifications.filter(n => n.dateKey === dateKey);
-      if (!list.length) {
-        box.innerHTML = `<p class="muted-text">No notifications on ${escapeHtml(dateKey)}.</p>`;
+      const filterByPeriod = (item) => {
+        if (selectedNotifDate) return item.dateKey === selectedNotifDate;
+        if (selectedNotifMonth) return item.monthKey === selectedNotifMonth;
+        return true;
+      };
+
+      const orderNotifs = allOrders.filter(filterByPeriod).map(o => ({
+        kind: "order",
+        sortTime: o.dateObj ? o.dateObj.getTime() : 0,
+        data: o
+      }));
+
+      const manualNotifs = allNotifications.filter(filterByPeriod).map(n => ({
+        kind: "manual",
+        sortTime: n.dateObj ? n.dateObj.getTime() : 0,
+        data: n
+      }));
+
+      const merged = [...orderNotifs, ...manualNotifs].sort((a, b) => b.sortTime - a.sortTime);
+
+      const label = selectedNotifDate || selectedNotifMonth || getTodayKey();
+      if (!merged.length) {
+        box.innerHTML = `<p class="muted-text">No order or store notifications on ${escapeHtml(label)}.</p>`;
         return;
       }
-      box.innerHTML = list.map(n => `
-        <div class="notif-card-item ${n.accepted ? "is-accepted" : ""}" onclick="this.classList.toggle('open')">
-          <div class="flex-bar">
-            <strong>${escapeHtml(n.title || "Update")}</strong>
-            <span class="time-sm">${escapeHtml(n.dateKey)}</span>
+
+      box.innerHTML = merged.map(entry => {
+        if (entry.kind === "order") {
+          const o = entry.data;
+          const displayId = o.orderCode || o.id.slice(-6).toUpperCase();
+          const st = (o.status || "pending").toLowerCase();
+          const items = Array.isArray(o.items) ? o.items : [];
+          const itemsPreview = items.map(it => `${it.name}${it.size ? ` (${it.size})` : ""} ×${it.qty || 1}`).join(", ");
+          const accepted = st !== "pending" && st !== "cancelled";
+
+          return `
+            <div class="notif-card-item ${accepted ? "is-accepted" : ""}" onclick="this.classList.toggle('open')">
+              <div class="flex-bar">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="tag-dark">NEW ORDER #${escapeHtml(displayId)}</span>
+                  <span class="tag-gold">${escapeHtml(st.toUpperCase())}</span>
+                  <strong>${escapeHtml(o.customerName || "Customer")}</strong>
+                </div>
+                <span class="time-sm">${escapeHtml(formatDateTimeLabel(o.dateKey, o.dateObj))}</span>
+              </div>
+              <p style="font-size:0.82rem; color:var(--ink-secondary); margin-top:6px;">
+                Phone: <strong>${escapeHtml(o.phone || "N/A")}</strong> • Total: <strong>৳${Number(o.total || 0).toLocaleString()}</strong> • ${escapeHtml(itemsPreview || "Order items")}
+              </p>
+              <div class="notif-drawer-btns" onclick="event.stopPropagation()">
+                <button type="button" class="act-detail lux-btn" onclick="window.openOrderDetailModal('${o.id}')">Full Details</button>
+                ${st === "pending" ? `<button type="button" class="act-accept lux-btn" onclick="window.updateOrderStatusDoc('${o.id}', 'confirmed')">Accept Order</button>` : ""}
+                <select class="status-select" aria-label="Order status" onchange="window.updateOrderStatusDoc('${o.id}', this.value)">
+                  ${ORDER_STATUSES.map(opt => `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt.toUpperCase()}</option>`).join("")}
+                </select>
+                <button type="button" class="act-delete lux-btn" onclick="window.deleteOrderDoc('${o.id}')">Delete</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const n = entry.data;
+        return `
+          <div class="notif-card-item ${n.accepted ? "is-accepted" : ""}" onclick="this.classList.toggle('open')">
+            <div class="flex-bar">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="tag-gold">STORE POST</span>
+                <strong>${escapeHtml(n.title || "Update")}</strong>
+              </div>
+              <span class="time-sm">${escapeHtml(formatDateTimeLabel(n.dateKey, n.dateObj))}</span>
+            </div>
+            <p style="font-size:0.82rem; color:var(--ink-secondary); margin-top:4px;">${escapeHtml(n.message || "")}</p>
+            <div class="notif-drawer-btns" onclick="event.stopPropagation()">
+              <button type="button" class="act-accept lux-btn" onclick="window.acceptNotifDoc('${n.id}')">Accept</button>
+              <button type="button" class="act-delete lux-btn" onclick="window.deleteNotifDoc('${n.id}')">Delete</button>
+            </div>
           </div>
-          <p style="font-size:0.82rem; color:var(--ink-secondary); margin-top:4px;">${escapeHtml(n.message || "")}</p>
-          <div class="notif-drawer-btns" onclick="event.stopPropagation()">
-            <button type="button" class="act-accept lux-btn" onclick="window.acceptNotifDoc('${n.id}')">Accept</button>
-            <button type="button" class="act-delete lux-btn" onclick="window.deleteNotifDoc('${n.id}')">Delete</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.acceptNotifDoc = async (id) => {
       try { await updateDoc(doc(db, "notifications", id), { accepted: true }); } catch (e) {}
     };
     window.deleteNotifDoc = async (id) => {
+      if (!confirm("Delete this notification?")) return;
       try { await deleteDoc(doc(db, "notifications", id)); } catch (e) {}
     };
+
+    function captureOutfitFormDraft() {
+      const cards = currentOutfitEdit.cards || [];
+      cards.forEach((c, idx) => {
+        const tagEl = document.getElementById(`outfit-tag-${idx}`);
+        if (!tagEl) return;
+        c.tag = tagEl.value;
+        c.title = document.getElementById(`outfit-title-${idx}`)?.value || "";
+        c.description = document.getElementById(`outfit-desc-${idx}`)?.value || "";
+        c.buttonText = document.getElementById(`outfit-btn-${idx}`)?.value || "";
+        c.category = document.getElementById(`outfit-cat-${idx}`)?.value || c.category;
+        c.image = document.getElementById(`outfit-img-${idx}`)?.value || c.image;
+      });
+    }
 
     function fillOutfitFormFromState() {
       document.getElementById("outfit-eyebrow-input").value = currentOutfitEdit.eyebrow || "";
@@ -1106,54 +1418,108 @@
       renderOutfitCardsEditor();
     }
 
+    function syncOutfitCategorySelects() {
+      const cards = currentOutfitEdit.cards || [];
+      cards.forEach((c, idx) => {
+        const sel = document.getElementById(`outfit-cat-${idx}`);
+        if (!sel) return;
+        const val = sel.value || c.category;
+        sel.innerHTML = currentCategories.map(cat =>
+          `<option value="${escapeHtml(cat)}" ${val === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`
+        ).join("");
+      });
+    }
+
     function renderOutfitCardsEditor() {
       const wrap = document.getElementById("outfit-cards-editor");
       if (!wrap) return;
-      wrap.innerHTML = (currentOutfitEdit.cards || []).map((c, idx) => `
+      const cards = currentOutfitEdit.cards || [];
+      wrap.innerHTML = cards.map((c, idx) => `
         <div class="outfit-editor-card">
           <div class="outfit-editor-head">
             <strong>Card ${idx + 1}</strong>
-            <img class="outfit-thumb-preview" id="outfit-prev-${idx}" src="${escapeHtml(outfitCardUploads[idx] || c.image || "")}" alt="Preview" />
+            <div style="display:flex; align-items:center; gap:8px;">
+              <img class="outfit-thumb-preview" id="outfit-prev-${idx}" src="${escapeHtml(c.image || "")}" alt="Preview" />
+              ${cards.length > 1 ? `<button type="button" class="act-delete lux-btn" onclick="window.removeOutfitCard(${idx})">Delete Card</button>` : ""}
+            </div>
           </div>
           <div class="two-col">
-            <input type="text" id="outfit-tag-${idx}" value="${escapeHtml(c.tag || "")}" placeholder="Tag" required />
-            <input type="text" id="outfit-title-${idx}" value="${escapeHtml(c.title || "")}" placeholder="Card Title" required />
+            <input type="text" id="outfit-tag-${idx}" value="${escapeHtml(c.tag || "")}" placeholder="Tag (e.g., Men • Formal)" oninput="window.markOutfitDirty()" required />
+            <input type="text" id="outfit-title-${idx}" value="${escapeHtml(c.title || "")}" placeholder="Card Title" oninput="window.markOutfitDirty()" required />
           </div>
-          <input type="text" id="outfit-desc-${idx}" value="${escapeHtml(c.description || "")}" placeholder="Description" required />
+          <input type="text" id="outfit-desc-${idx}" value="${escapeHtml(c.description || "")}" placeholder="Description" oninput="window.markOutfitDirty()" required />
           <div class="two-col">
-            <input type="text" id="outfit-btn-${idx}" value="${escapeHtml(c.buttonText || "")}" placeholder="Button Text" required />
-            <select id="outfit-cat-${idx}">
+            <input type="text" id="outfit-btn-${idx}" value="${escapeHtml(c.buttonText || "")}" placeholder="Button Text" oninput="window.markOutfitDirty()" required />
+            <select id="outfit-cat-${idx}" onchange="window.markOutfitDirty()">
               ${currentCategories.map(cat => `<option value="${escapeHtml(cat)}" ${c.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}
             </select>
           </div>
-          <input type="url" id="outfit-img-${idx}" value="${escapeHtml(c.image || "")}" placeholder="Image URL" required />
-          <input type="file" accept="image/*" onchange="window.handleOutfitUpload(${idx}, this)" />
+          <input type="text" id="outfit-img-${idx}" value="${escapeHtml(c.image || "")}" placeholder="Image URL or Uploaded Image" oninput="window.handleOutfitUrlInput(${idx}, this)" required />
+          <div class="upload-box">
+            <label for="outfit-file-${idx}">Upload New Photo from Device</label>
+            <input type="file" id="outfit-file-${idx}" accept="image/*" onchange="window.handleOutfitUpload(${idx}, this)" />
+          </div>
         </div>
       `).join("");
     }
 
-    window.handleOutfitUpload = (idx, inputEl) => {
+    window.markOutfitDirty = () => {
+      outfitEditorDirty = true;
+    };
+
+    window.handleOutfitUrlInput = (idx, inputEl) => {
+      outfitEditorDirty = true;
+      const val = inputEl.value.trim();
+      if (currentOutfitEdit.cards[idx]) currentOutfitEdit.cards[idx].image = val;
+      const prev = document.getElementById(`outfit-prev-${idx}`);
+      if (prev && val) prev.src = val;
+    };
+
+    window.handleOutfitUpload = async (idx, inputEl) => {
       const file = inputEl.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        outfitCardUploads[idx] = String(reader.result || "");
-        const prev = document.getElementById(`outfit-prev-${idx}`);
-        if (prev) prev.src = outfitCardUploads[idx];
-      };
-      reader.readAsDataURL(file);
+      outfitEditorDirty = true;
+      const dataUrl = await compressImageFile(file, 900, 0.78);
+      if (currentOutfitEdit.cards[idx]) currentOutfitEdit.cards[idx].image = dataUrl;
+      const urlInput = document.getElementById(`outfit-img-${idx}`);
+      if (urlInput) urlInput.value = dataUrl;
+      const prev = document.getElementById(`outfit-prev-${idx}`);
+      if (prev) prev.src = dataUrl;
     };
+
+    window.removeOutfitCard = (idx) => {
+      captureOutfitFormDraft();
+      outfitEditorDirty = true;
+      currentOutfitEdit.cards.splice(idx, 1);
+      renderOutfitCardsEditor();
+    };
+
+    document.getElementById("add-outfit-card-btn").addEventListener("click", () => {
+      captureOutfitFormDraft();
+      outfitEditorDirty = true;
+      currentOutfitEdit.cards.push({
+        tag: "New • Edit",
+        title: "Signature Look",
+        description: "Refined everyday styling.",
+        buttonText: "Explore Collection",
+        category: currentCategories[0] || "men-shirt",
+        image: "https://images.splitshire.com/full/image_58bdf9.png"
+      });
+      renderOutfitCardsEditor();
+    });
 
     document.getElementById("outfit-edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const msg = document.getElementById("outfit-edit-msg");
-      const cards = [0, 1, 2, 3].map(idx => ({
+      msg.textContent = "Saving...";
+      captureOutfitFormDraft();
+      const cards = (currentOutfitEdit.cards || []).map((c, idx) => ({
         tag: document.getElementById(`outfit-tag-${idx}`).value.trim(),
         title: document.getElementById(`outfit-title-${idx}`).value.trim(),
         description: document.getElementById(`outfit-desc-${idx}`).value.trim(),
         buttonText: document.getElementById(`outfit-btn-${idx}`).value.trim(),
         category: document.getElementById(`outfit-cat-${idx}`).value,
-        image: outfitCardUploads[idx] || document.getElementById(`outfit-img-${idx}`).value.trim()
+        image: document.getElementById(`outfit-img-${idx}`).value.trim()
       }));
       try {
         await setDoc(doc(db, "settings", "outfit_edit"), {
@@ -1162,23 +1528,34 @@
           subtitle: document.getElementById("outfit-subtitle-input").value.trim(),
           cards
         });
-        msg.textContent = "Outfit Edit saved!";
+        outfitEditorDirty = false;
+        msg.textContent = "Outfit Edit updated!";
       } catch (err) {
-        msg.textContent = "Failed to save Outfit Edit.";
+        msg.textContent = "Failed to save Outfit Edit (try smaller image if upload is very large).";
       }
     });
 
-    function renderCategorySelectAndChips() {
+    function renderCategorySelectAndChips(preferredSlug = "") {
       const sel = document.getElementById("prod-cat-select");
       const box = document.getElementById("categories-chips-box");
       if (sel) {
-        sel.innerHTML = currentCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        const currentSelected = preferredSlug || sel.value;
+        sel.innerHTML = currentCategories
+          .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+          .join("");
+        if (currentSelected && currentCategories.includes(currentSelected)) {
+          sel.value = currentSelected;
+        } else if (preferredSlug && currentCategories.includes(preferredSlug)) {
+          sel.value = preferredSlug;
+        } else if (currentCategories.length) {
+          sel.value = currentCategories[0];
+        }
       }
       if (box) {
         box.innerHTML = currentCategories.map(c => `
           <span class="cat-tag">
             ${escapeHtml(c)}
-            ${!DEFAULT_CATS.includes(c) ? `<button type="button" onclick="window.removeCustomCategory('${escapeHtml(c)}')">&times;</button>` : ""}
+            <button type="button" title="Delete ${escapeHtml(c)}" onclick="window.removeAnyCategory('${escapeHtml(c)}')">&times;</button>
           </span>
         `).join("");
       }
@@ -1190,9 +1567,17 @@
       const msg = document.getElementById("cat-form-msg");
       const slug = inp.value.trim().toLowerCase().replace(/\s+/g, "-");
       if (!slug) return;
-      const nextList = Array.from(new Set([...currentCategories, slug]));
+      const nextCustom = Array.from(new Set([...savedCustomCategories, slug]));
+      const nextDeleted = Array.from(deletedCategories).filter(c => c !== slug);
+      savedCustomCategories = nextCustom;
+      deletedCategories = new Set(nextDeleted);
+      rebuildCategoriesList();
+      renderCategorySelectAndChips(slug);
       try {
-        await setDoc(doc(db, "settings", "categories"), { list: nextList }, { merge: true });
+        await setDoc(doc(db, "settings", "categories"), {
+          list: nextCustom,
+          deleted: nextDeleted
+        }, { merge: true });
         inp.value = "";
         msg.textContent = `Added "${slug}"`;
       } catch (err) {
@@ -1200,28 +1585,36 @@
       }
     });
 
-    window.removeCustomCategory = async (slug) => {
-      const nextList = currentCategories.filter(c => c !== slug);
+    window.removeAnyCategory = async (slug) => {
+      if (!confirm(`Delete category "${slug}"?`)) return;
+      const nextCustom = savedCustomCategories.filter(c => c !== slug);
+      const nextDeleted = Array.from(new Set([...deletedCategories, slug]));
+      savedCustomCategories = nextCustom;
+      deletedCategories = new Set(nextDeleted);
+      rebuildCategoriesList();
       try {
-        await setDoc(doc(db, "settings", "categories"), { list: nextList });
-      } catch (e) {}
+        await setDoc(doc(db, "settings", "categories"), {
+          list: nextCustom,
+          deleted: nextDeleted
+        }, { merge: true });
+        document.getElementById("cat-form-msg").textContent = `Deleted "${slug}"`;
+      } catch (e) {
+        document.getElementById("cat-form-msg").textContent = "Could not delete category.";
+      }
     };
 
-    document.getElementById("prod-device-file").addEventListener("change", (e) => {
+    document.getElementById("prod-device-file").addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       const thumbs = document.getElementById("prod-img-thumbs");
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        uploadedProductDataUrl = String(reader.result || "");
-        thumbs.innerHTML = `<img src="${escapeHtml(uploadedProductDataUrl)}" alt="Preview" />`;
-      };
-      reader.readAsDataURL(file);
+      uploadedProductDataUrl = await compressImageFile(file, 900, 0.8);
+      thumbs.innerHTML = `<img src="${escapeHtml(uploadedProductDataUrl)}" alt="Preview" />`;
     });
 
     document.getElementById("product-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const editId = document.getElementById("prod-edit-id").value.trim();
+      const isStarterEdit = document.getElementById("prod-edit-starter").value === "true";
       const link1 = document.getElementById("prod-link-1").value.trim();
       const link2 = document.getElementById("prod-link-2").value.trim();
       const chosenImg = uploadedProductDataUrl || link1 || link2 || "https://images.splitshire.com/full/image_58bdf9.png";
@@ -1238,12 +1631,16 @@
       };
 
       try {
-        if (editId) {
+        if (editId && !isStarterEdit) {
           await updateDoc(doc(db, "products", editId), payload);
           msg.textContent = "Product updated!";
         } else {
           await addDoc(collection(db, "products"), { ...payload, sold: 0, reviews: [], createdAt: serverTimestamp() });
-          msg.textContent = "Product published!";
+          if (editId && isStarterEdit) {
+            const nextHidden = Array.from(new Set([...hiddenStarters, editId]));
+            await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden });
+          }
+          msg.textContent = editId ? "Starter product saved & updated!" : "Product published!";
         }
         resetProductForm();
       } catch (err) {
@@ -1254,9 +1651,11 @@
     function resetProductForm() {
       document.getElementById("product-form").reset();
       document.getElementById("prod-edit-id").value = "";
+      document.getElementById("prod-edit-starter").value = "false";
       document.getElementById("prod-img-thumbs").innerHTML = "";
       document.getElementById("cancel-prod-edit").classList.add("hidden");
       uploadedProductDataUrl = "";
+      renderCategorySelectAndChips();
     }
 
     document.getElementById("cancel-prod-edit").addEventListener("click", resetProductForm);
@@ -1273,25 +1672,54 @@
             <img class="prod-item-thumb" src="${escapeHtml(p.image || "")}" alt="${escapeHtml(p.name)}" />
             <div>
               <strong>${escapeHtml(p.name)}</strong>
-              <div style="font-size:0.74rem; color:var(--ink-secondary);">${escapeHtml(p.category)} • ৳${Number(p.price || 0).toLocaleString()} • Stock: ${Number(p.stock ?? 0)}</div>
+              <div style="font-size:0.74rem; color:var(--ink-secondary);">${escapeHtml(p.category)} • ৳${Number(p.price || 0).toLocaleString()} • Stock: <span id="stock-lbl-${p.id}">${Number(p.stock ?? 0)}</span></div>
             </div>
           </div>
-          <div style="display:flex; gap:6px;">
-            ${!p.isStarter ? `<button type="button" class="act-edit lux-btn" onclick="window.beginEditCustomProd('${p.id}')">Edit</button>` : ""}
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input type="number" min="0" class="quick-stock-input" id="quick-stock-${p.id}" value="${Number(p.stock ?? 0)}" aria-label="Stock for ${escapeHtml(p.name)}" />
+            <button type="button" class="act-detail lux-btn" onclick="window.updateProductStockQuick('${p.id}', ${Boolean(p.isStarter)})">Save Stock</button>
+            <button type="button" class="act-edit lux-btn" onclick="window.beginEditAnyProd('${p.id}', ${Boolean(p.isStarter)})">Edit</button>
             <button type="button" class="act-delete lux-btn" onclick="window.deleteCatalogProd('${p.id}', ${Boolean(p.isStarter)})">Delete</button>
           </div>
         </div>
       `).join("");
     }
 
-    window.beginEditCustomProd = (id) => {
-      const p = allCustomProducts.find(x => x.id === id);
+    window.updateProductStockQuick = async (id, isStarter) => {
+      const inputEl = document.getElementById(`quick-stock-${id}`);
+      if (!inputEl) return;
+      const nextStock = Math.max(0, Number(inputEl.value) || 0);
+      try {
+        if (!isStarter) {
+          await updateDoc(doc(db, "products", id), { stock: nextStock });
+        } else {
+          const starter = STARTER_ITEMS.find(x => x.id === id);
+          if (starter) {
+            await addDoc(collection(db, "products"), {
+              ...starter,
+              stock: nextStock,
+              createdAt: serverTimestamp()
+            });
+            const nextHidden = Array.from(new Set([...hiddenStarters, id]));
+            await setDoc(doc(db, "settings", "hidden_starters"), { ids: nextHidden });
+          }
+        }
+        const lbl = document.getElementById(`stock-lbl-${id}`);
+        if (lbl) lbl.textContent = String(nextStock);
+      } catch (e) {}
+    };
+
+    window.beginEditAnyProd = (id, isStarter) => {
+      const sourceList = isStarter ? STARTER_ITEMS : allCustomProducts;
+      const p = sourceList.find(x => x.id === id);
       if (!p) return;
       const panel = document.getElementById("prod-panel");
       panel.classList.remove("hidden");
+      renderCategorySelectAndChips(p.category || currentCategories[0] || "men-shirt");
       document.getElementById("prod-edit-id").value = p.id;
+      document.getElementById("prod-edit-starter").value = String(Boolean(isStarter));
       document.getElementById("prod-name-input").value = p.name || "";
-      document.getElementById("prod-cat-select").value = p.category || "men-shirt";
+      document.getElementById("prod-cat-select").value = p.category || currentCategories[0] || "men-shirt";
       document.getElementById("prod-price-input").value = p.price || "";
       document.getElementById("prod-compare-input").value = p.compareAtPrice || "";
       document.getElementById("prod-stock-input").value = p.stock ?? 10;
@@ -1342,22 +1770,28 @@
     });
 
     document.getElementById("download-excel-btn").addEventListener("click", () => {
-      const headers = ["Order ID", "Date", "Status", "Customer", "Phone", "Address", "Payment", "TrxID", "Total"];
-      const rows = allOrders.map(o => [
-        o.orderCode || o.id.slice(-6).toUpperCase(),
-        o.dateKey || "",
-        o.status || "pending",
-        o.customerName || "",
-        o.phone || "",
-        o.address || "",
-        o.paymentMethod || "",
-        o.trxId || "",
-        Number(o.total || 0)
-      ]);
+      const headers = ["Order ID", "Date", "Status", "Customer", "Phone", "Address", "Items", "Payment", "TrxID", "Total"];
+      const rows = allOrders.map(o => {
+        const itemsText = Array.isArray(o.items)
+          ? o.items.map(it => `${it.name}${it.size ? ` (${it.size})` : ""} x${it.qty || 1}`).join(" | ")
+          : "";
+        return [
+          o.orderCode || o.id.slice(-6).toUpperCase(),
+          formatDateTimeLabel(o.dateKey, o.dateObj) || "",
+          o.status || "pending",
+          o.customerName || "",
+          o.phone || "",
+          o.address || "",
+          itemsText,
+          o.paymentMethod || "",
+          o.trxId || "",
+          Number(o.total || 0)
+        ];
+      });
       const csv = [headers, ...rows]
         .map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(","))
         .join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
