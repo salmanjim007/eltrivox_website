@@ -295,6 +295,12 @@ let emailNotifConfig = {
   enabled: true
 };
 
+function getAdminOrderUrl(orderCode = "") {
+  const adminUrl = new URL("admin.html", window.location.href);
+  if (orderCode) adminUrl.searchParams.set("order", orderCode);
+  return adminUrl.toString();
+}
+
 function formatCategoryLabel(slug = "") {
   return String(slug)
     .split("-")
@@ -515,6 +521,24 @@ function initBrandAndLinks() {
     const el = document.getElementById(id);
     if (el) el.href = msgUrl;
   });
+
+  const hiddenAdminTrigger = document.getElementById("hidden-admin-copyright");
+  if (hiddenAdminTrigger) {
+    let clickCount = 0;
+    let resetTimer = null;
+    hiddenAdminTrigger.addEventListener("click", () => {
+      clickCount += 1;
+      clearTimeout(resetTimer);
+      if (clickCount >= 3) {
+        clickCount = 0;
+        window.location.href = getAdminOrderUrl();
+        return;
+      }
+      resetTimer = setTimeout(() => {
+        clickCount = 0;
+      }, 900);
+    });
+  }
 }
 
 function initSlideshow() {
@@ -1021,6 +1045,9 @@ async function sendAdminEmailNotification(subject, detailsObj) {
   const targetEmail = (emailNotifConfig.email || "salmanjim044@gmail.com").trim();
   if (!emailNotifConfig.enabled || !targetEmail) return;
 
+  const orderCodeForLink = detailsObj.Order_ID || "";
+  const orderLink = getAdminOrderUrl(orderCodeForLink);
+
   try {
     const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
       method: "POST",
@@ -1032,6 +1059,7 @@ async function sendAdminEmailNotification(subject, detailsObj) {
         _subject: subject,
         _template: "table",
         _captcha: "false",
+        Order_Link: orderLink,
         ...detailsObj
       })
     });
@@ -1085,6 +1113,7 @@ document.getElementById("checkout-form").addEventListener("submit", async (e) =>
 
     await sendAdminEmailNotification(`New ${STORE_CONFIG.brandName} Order: ${orderCode}`, {
       Order_ID: orderCode,
+      Order_Link: getAdminOrderUrl(orderCode),
       Customer_Name: payload.customerName,
       Phone: payload.phone,
       Address: payload.address,
@@ -1140,33 +1169,49 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
   resEl.innerHTML = `<p class="muted-text">Searching...</p>`;
 
   try {
-    const byCode = await getDocs(query(collection(db, "orders"), where("orderCode", "==", qVal.toUpperCase())));
-    const byPhone = byCode.empty
-      ? await getDocs(query(collection(db, "orders"), where("phone", "==", qVal)))
-      : byCode;
+    const upperCode = qVal.toUpperCase();
+    const lowerCode = qVal.toLowerCase();
 
-    if (byPhone.empty) {
+    let byCode = await getDocs(query(collection(db, "orders"), where("orderCode", "==", upperCode)));
+    if (byCode.empty) {
+      byCode = await getDocs(query(collection(db, "orders"), where("orderCode", "==", lowerCode)));
+    }
+    const matchedDoc = !byCode.empty
+      ? byCode.docs[0]
+      : (await getDocs(query(collection(db, "orders"), where("phone", "==", qVal)))).docs[0];
+
+    if (!matchedDoc) {
       resEl.innerHTML = `<p class="muted-text">No order found matching "${escapeHtml(qVal)}".</p>`;
       return;
     }
 
-    const data = byPhone.docs[0].data();
+    const data = matchedDoc.data();
+    const displayCode = data.orderCode || matchedDoc.id.slice(-6).toUpperCase();
     const status = (data.status || "pending").toLowerCase();
-    const steps = ["Pending", "Confirmed", "Shipped", "Delivered"];
-    const stepIndex = status === "delivered" ? 3 : status === "shipped" ? 2 : status === "confirmed" ? 1 : 0;
+    const steps = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered"];
+    const stepIndex =
+      status === "delivered" ? 4
+      : status === "shipped" ? 3
+      : status === "processing" ? 2
+      : status === "confirmed" ? 1
+      : 0;
+
+    const items = Array.isArray(data.items) ? data.items : [];
+    const createdDateObj = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+    const orderDateTime = createdDateObj
+      ? `${createdDateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} • ${createdDateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true })}`
+      : "";
 
     resEl.innerHTML = `
       <div class="track-summary-head">
         <div class="order-id-chip-row">
-          <span class="order-id-text">${escapeHtml(data.orderCode || byPhone.docs[0].id.slice(-6).toUpperCase())}</span>
-          <button type="button" class="copy-id-btn" onclick="window.copyOrderId('${escapeHtml(data.orderCode || "")}', this)">Copy</button>
+          <span class="order-id-text">${escapeHtml(displayCode)}</span>
+          <button type="button" class="copy-id-btn" onclick="window.copyOrderId('${escapeHtml(displayCode)}', this)">Copy</button>
         </div>
         <span class="status-pill">${escapeHtml(status.toUpperCase())}</span>
       </div>
-      <p style="font-size:0.84rem; margin-top:8px;">
-        Customer: <strong>${escapeHtml(data.customerName || "")}</strong> • Total: <strong>${STORE_CONFIG.currency}${Number(data.total || 0).toLocaleString()}</strong>
-      </p>
-      <div class="step-track-container">
+
+      <div class="step-track-container" style="margin-top:10px;">
         ${steps.map((label, i) => `
           <div class="track-step ${i <= stepIndex ? "completed" : ""}">
             <span class="track-step-num">${i + 1}</span>
@@ -1174,11 +1219,37 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
           </div>
         `).join("")}
       </div>
+
+      <div style="margin-top:12px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.03); font-size:0.82rem; display:grid; gap:4px;">
+        <div><strong>Customer:</strong> ${escapeHtml(data.customerName || "N/A")} (${escapeHtml(data.phone || "N/A")})</div>
+        <div><strong>Delivery Address:</strong> ${escapeHtml(data.address || "N/A")}</div>
+        <div><strong>Payment:</strong> ${escapeHtml(data.paymentMethod || "N/A")}${data.trxId ? ` • TrxID: ${escapeHtml(data.trxId)}` : ""}${orderDateTime ? ` • Date &amp; Time: ${escapeHtml(orderDateTime)}` : ""}</div>
+        <div><strong>Grand Total:</strong> ${STORE_CONFIG.currency}${Number(data.total || 0).toLocaleString()}</div>
+      </div>
+
+      <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <strong style="font-size:0.82rem;">Ordered Cart Items (${items.length}):</strong>
+        ${items.length ? items.map(it => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; border-radius:9px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.02);">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <img src="${escapeHtml(it.image || "https://images.splitshire.com/full/image_58bdf9.png")}" alt="${escapeHtml(it.name || "")}" style="width:44px; height:44px; border-radius:7px; object-fit:cover;" />
+              <div>
+                <div style="font-size:0.82rem; font-weight:600;">${escapeHtml(it.name || "Product")}</div>
+                <div style="font-size:0.74rem; opacity:0.78;">${it.size ? `Size: ${escapeHtml(it.size)} • ` : ""}Qty: ${Number(it.qty || 1)} × ${STORE_CONFIG.currency}${Number(it.price || 0).toLocaleString()}</div>
+              </div>
+            </div>
+            <strong style="font-size:0.84rem;">${STORE_CONFIG.currency}${(Number(it.price || 0) * Number(it.qty || 1)).toLocaleString()}</strong>
+          </div>
+        `).join("") : `<p class="muted-text">No item details attached to this order.</p>`}
+      </div>
     `;
   } catch (err) {
     resEl.innerHTML = `<p class="muted-text">Unable to look up order right now.</p>`;
   }
 });
+
+
+
 
 document.getElementById("inquiry-form").addEventListener("submit", async (e) => {
   e.preventDefault();
