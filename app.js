@@ -269,7 +269,7 @@ const DEFAULT_NOTIFICATIONS = [
   },
   {
     id: "n2",
-    title: "Dhaka ৳70 • Outside Dhaka ৳130",
+    title: "Dhaka ৳60 • Outside Dhaka ৳100",
     message: "Pay via bKash, Nagad, or Rocket and track every step with your Order ID.",
     time: "Notice"
   }
@@ -289,7 +289,6 @@ let sortMode = "featured";
 let bag = JSON.parse(localStorage.getItem("eltrivox_bag") || "[]");
 let unreadNotifCount = Number(localStorage.getItem("eltrivox_unread_notifs") || "2");
 let currentSlide = 0;
-
 let emailNotifConfig = {
   email: "salmanjim044@gmail.com",
   enabled: true
@@ -606,19 +605,6 @@ function listenSettingsRealtime() {
     onSnapshot(doc(db, "settings", "hidden_starters"), (snap) => {
       hiddenStarterIds = new Set(snap.exists() && Array.isArray(snap.data().ids) ? snap.data().ids : []);
       renderProducts();
-    }, () => {});
-  } catch (e) {}
-
-  try {
-    onSnapshot(doc(db, "settings", "email_notifications"), (snap) => {
-      if (snap.exists()) {
-        const d = snap.data();
-        const savedEmail = (d.email || "").trim();
-        emailNotifConfig = {
-          email: savedEmail || "salmanjim044@gmail.com",
-          enabled: d.enabled !== false
-        };
-      }
     }, () => {});
   } catch (e) {}
 }
@@ -1017,32 +1003,6 @@ function renderBag() {
   document.getElementById("bag-grand-total").textContent = `${STORE_CONFIG.currency}${(subtotal + delivery).toLocaleString()}`;
 }
 
-async function sendAdminEmailNotification(subject, detailsObj) {
-  const targetEmail = (emailNotifConfig.email || "salmanjim044@gmail.com").trim();
-  if (!emailNotifConfig.enabled || !targetEmail) return;
-
-  try {
-    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({
-        _subject: subject,
-        _template: "table",
-        _captcha: "false",
-        ...detailsObj
-      })
-    });
-    if (!res.ok) {
-      console.warn("FormSubmit response status:", res.status);
-    }
-  } catch (err) {
-    console.warn("Email notification failed:", err);
-  }
-}
-
 document.getElementById("checkout-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("order-status");
@@ -1074,29 +1034,8 @@ document.getElementById("checkout-form").addEventListener("submit", async (e) =>
     createdAt: serverTimestamp()
   };
 
-  const itemsSummary = bag
-    .map(i => `${i.name}${i.size ? ` (${i.size})` : ""} x${i.qty} = ${STORE_CONFIG.currency}${(i.price * i.qty).toLocaleString()}`)
-    .join(" | ");
-
-  statusEl.textContent = "Confirming order...";
-
   try {
     await addDoc(collection(db, "orders"), payload);
-
-    await sendAdminEmailNotification(`New ${STORE_CONFIG.brandName} Order: ${orderCode}`, {
-      Order_ID: orderCode,
-      Customer_Name: payload.customerName,
-      Phone: payload.phone,
-      Address: payload.address,
-      Items: itemsSummary,
-      Subtotal: `${STORE_CONFIG.currency}${subtotal.toLocaleString()}`,
-      Delivery_Charge: `${STORE_CONFIG.currency}${delivery.toLocaleString()}`,
-      Total_Payable: `${STORE_CONFIG.currency}${total.toLocaleString()}`,
-      Payment_Method: payload.paymentMethod,
-      Sender_Number: payload.senderNumber,
-      TrxID: payload.trxId
-    });
-
     for (const item of bag) {
       if (!item.isStarter && item.id) {
         try {
@@ -1107,7 +1046,6 @@ document.getElementById("checkout-form").addEventListener("submit", async (e) =>
         } catch (err) {}
       }
     }
-
     bag = [];
     saveBag();
     renderBag();
@@ -1183,33 +1121,18 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
 document.getElementById("inquiry-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("inq-status");
-  const name = document.getElementById("inq-name").value.trim();
-  const phone = document.getElementById("inq-phone").value.trim();
-  const message = document.getElementById("inq-message").value.trim();
-
-  if (!name || !phone || !message) return;
-
-  statusEl.textContent = "Sending...";
-
   try {
     await addDoc(collection(db, "inquiries"), {
-      name,
-      phone,
-      message,
+      name: document.getElementById("inq-name").value.trim(),
+      phone: document.getElementById("inq-phone").value.trim(),
+      message: document.getElementById("inq-message").value.trim(),
       createdAt: serverTimestamp()
     });
+    e.target.reset();
+    statusEl.textContent = "Inquiry sent!";
   } catch (err) {
-    console.warn("Firestore inquiry save failed:", err);
+    statusEl.textContent = "Could not send inquiry.";
   }
-
-  await sendAdminEmailNotification(`New ${STORE_CONFIG.brandName} Inquiry from ${name}`, {
-    Name: name,
-    Phone: phone,
-    Message: message
-  });
-
-  e.target.reset();
-  statusEl.textContent = "Inquiry sent!";
 });
 
 function bindUiEvents() {
